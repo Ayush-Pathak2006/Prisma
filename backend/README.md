@@ -6,6 +6,8 @@ Prisma is a reliability-first LLM gateway under development. The current foundat
 
 ## Run locally
 
+Run the following steps from `backend/`.
+
 1. Install dependencies with `npm ci` on Node.js 24.
 2. Copy `.env.example` to `.env`. In your Supabase development project, open **Connect** and choose **Session pooler**. Set `DATABASE_URL` to the resulting PostgreSQL URI with the database password URL-encoded. Keep connection options out of the URI.
 3. In Supabase, open **Database Settings → SSL Configuration** and download the official CA certificate. Save it locally and set `DATABASE_CA_FILE` to the file path, for example `./prod-ca-2021.crt`. [Supabase SSL configuration](https://supabase.com/docs/guides/platform/ssl-enforcement#a-note-about-postgres-ssl-modes)

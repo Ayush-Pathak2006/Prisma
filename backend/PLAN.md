@@ -4,9 +4,9 @@ Predictable infrastructure for unpredictable AI providers.
 
 ## Status on 15 December 2026
 
-- Phase 0 is complete. Module 1 tests and quality checks passed, and Ayush approved the initial local commit. The next Git action is to push after approval.
+- Phase 0 is complete. Module 1 tests and quality checks passed. The gateway lives in `backend/`, and `frontend/` is reserved for future work. Module 2 awaits approval.
 - Estimated total budget is 10–14 focused hours. Actual focused development time has not been recorded. Target submission is the morning of 16 December 2026 (IST).
-- The Supabase development connection through the Session pooler is verified with the configured CA. GitHub is the repository host and Render is the deployment target. The GitHub repository is planned as `prisma-gateway` and the npm package as `prisma-llm-gateway`.
+- The Supabase development connection through the Session pooler is verified with the configured CA. The GitHub repository is `Ayush-Pathak2006/Prisma` and the npm package is `prisma-llm-gateway`. The planned Render service root is `backend/`.
 - Gemini is the first provider candidate. Gemini access is unverified and Grok (xAI) is optional if credentials become available. Before integration, verify the chosen model, API behavior, pricing, and usage fields against official documentation.
 
 ## Roadmap
