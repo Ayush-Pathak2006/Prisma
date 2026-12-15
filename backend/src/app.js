@@ -1,7 +1,8 @@
 import express from "express";
 import { createAdminKeysRouter } from "./modules/keys/admin-routes.js";
+import { createUsageRouter } from "./modules/usage/routes.js";
 
-export function createApp({ checkDatabase, adminKeys }) {
+export function createApp({ checkDatabase, adminKeys, usage }) {
   const app = express();
   app.disable("x-powered-by");
 
@@ -19,6 +20,9 @@ export function createApp({ checkDatabase, adminKeys }) {
 
   if (adminKeys) {
     app.use("/admin/keys", createAdminKeysRouter(adminKeys));
+  }
+  if (usage) {
+    app.use("/v1/usage", createUsageRouter(usage));
   }
 
   return app;

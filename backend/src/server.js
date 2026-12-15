@@ -7,6 +7,8 @@ import { createApp } from "./app.js";
 import { loadEnv } from "./config/env.js";
 import { createPool } from "./db/pool.js";
 import { createKeyRepository } from "./modules/keys/repository.js";
+import { createUsageRepository } from "./modules/usage/repository.js";
+import { createUsageService } from "./modules/usage/service.js";
 
 const logger = pino({ name: "Prisma" });
 
@@ -31,14 +33,17 @@ async function start() {
     return;
   }
 
+  const keyRepository = createKeyRepository(pool);
+  const usageService = createUsageService(createUsageRepository(pool));
   const app = createApp({
     checkDatabase: () => pool.query("SELECT 1"),
     adminKeys: config.ADMIN_API_KEY
       ? {
-          repository: createKeyRepository(pool),
+          repository: keyRepository,
           adminApiKey: config.ADMIN_API_KEY,
         }
       : undefined,
+    usage: { keyRepository, service: usageService },
   });
   const server = createServer(app);
 

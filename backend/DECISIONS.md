@@ -26,3 +26,9 @@ Use a separate admin credential for issuance and revocation. Return the raw virt
 Use one conditional PostgreSQL update and an insert fed by its `RETURNING` rows. Reading the counter before a separate write permits competing callers to agree on stale capacity. An explicit row-locking transaction is also viable but requires more database round trips. The single statement commits the counter and request row together and releases its locks before provider work.
 
 An admitted logical request consumes one unit, even if upstream work later fails. A storage failure during the admission insert rolls the counter back. A process or connection failure after PostgreSQL commits can still leave a charged admission before the provider is called. The [budget integration tests](tests/budget.integration.test.js) verified the last five slots, insert rollback, and revocation between authentication and admission on the development database.
+
+## Module 5 usage and estimated spend
+
+Finalize usage with a guarded update on the admitted request and its owning key. This avoids a separate event store and prevents a duplicate finalization from changing previously recorded usage. The production chat path will await this write in Module 6.
+
+Estimate cost from Gemini 3.5 Flash-Lite’s published standard USD token rates. Preserve provider-reported counts separately, using reported total minus input for the output-and-thinking estimate on this text-only path when the counts reconcile. If the cache count is absent, use the standard input rate. A missing required count or unpriced model stays unknown. PostgreSQL stores exact decimal estimates, and the usage endpoint returns the priced subtotal with coverage counts. This estimate does not account for an account’s tier or provider charges that were never reported. [Google pricing](https://aistudio.google.com/docs/pricing#gemini-3.5-flash-lite)

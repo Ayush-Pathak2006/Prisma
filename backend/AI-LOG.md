@@ -25,3 +25,9 @@
 - **Tool and contribution.** Codex checked PostgreSQL’s locking and transaction behavior, implemented the atomic admission statement, and built the service and integration tests.
 - **Ayush’s contribution.** Ayush approved the design, reviewed the implementation walkthrough, and authorized testing and publishing after verification.
 - **Verification.** All 73 tests passed with Supabase enabled. The [budget integration tests](tests/budget.integration.test.js) observed five admissions, 15 denials, five stub calls, and five inserted admission rows for 20 attempts.
+
+## 15 December 2026 — Module 5
+
+- **Tool and contribution.** Codex checked the published token rates, implemented fixed-precision usage accounting, and added tests for pricing, authorization, and PostgreSQL persistence.
+- **Ayush’s contribution.** Ayush approved the plan, requested the implementation, and authorized testing after the walkthrough.
+- **Verification.** All 94 tests passed with Supabase enabled. The [usage integration test](tests/usage.integration.test.js) verified two-key isolation, priced and unknown usage, and protection against duplicate or wrong-owner writes. It rolled back its test rows.
