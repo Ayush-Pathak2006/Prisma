@@ -1,9 +1,16 @@
 import express from "express";
 import { createGatewayRouter } from "./modules/gateway/routes.js";
 import { createAdminKeysRouter } from "./modules/keys/admin-routes.js";
+import { createTraceRouter } from "./modules/traces/routes.js";
 import { createUsageRouter } from "./modules/usage/routes.js";
 
-export function createApp({ checkDatabase, adminKeys, usage, gateway }) {
+export function createApp({
+  checkDatabase,
+  adminKeys,
+  usage,
+  gateway,
+  traces,
+}) {
   const app = express();
   app.disable("x-powered-by");
 
@@ -27,6 +34,9 @@ export function createApp({ checkDatabase, adminKeys, usage, gateway }) {
   }
   if (gateway) {
     app.use("/v1/chat/completions", createGatewayRouter(gateway));
+  }
+  if (traces) {
+    app.use("/v1/requests", createTraceRouter(traces));
   }
 
   return app;

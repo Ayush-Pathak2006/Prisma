@@ -26,6 +26,25 @@ const admission = {
   request: { id: requestId, createdAt: new Date("2026-12-15T00:00:00Z") },
 };
 
+function expectedAttempt(
+  attemptNumber,
+  outcome,
+  errorCode = null,
+  upstreamStatus = null,
+) {
+  return {
+    attemptNumber,
+    provider: result.provider,
+    model: result.model,
+    startedAt: expect.any(String),
+    finishedAt: expect.any(String),
+    durationMs: expect.any(Number),
+    outcome,
+    errorCode,
+    upstreamStatus,
+  };
+}
+
 function fixture({ configured = true, ...options } = {}) {
   const keyRepository = {
     findActiveByHash: vi
@@ -34,6 +53,7 @@ function fixture({ configured = true, ...options } = {}) {
   };
   const budgetService = { admit: vi.fn().mockResolvedValue(admission) };
   const provider = {
+    provider: result.provider,
     model: result.model,
     generate: vi.fn().mockResolvedValue(result),
   };
@@ -139,6 +159,7 @@ describe("POST /v1/chat/completions", () => {
       provider: result.provider,
       model: result.model,
       usage: result.usage,
+      attempts: [expectedAttempt(1, "succeeded")],
     });
   });
 
@@ -246,7 +267,14 @@ describe("POST /v1/chat/completions", () => {
       provider.generate.mock.calls[0][1].signal,
     );
     expect(waitForRetry).toHaveBeenCalledTimes(1);
-    expect(usageService.recordSuccess).toHaveBeenCalledTimes(1);
+    expect(usageService.recordSuccess).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({
+        attempts: [
+          expectedAttempt(1, "failed", "unavailable", 503),
+          expectedAttempt(2, "succeeded"),
+        ],
+      }),
+    );
     expect(usageService.recordFailure).not.toHaveBeenCalled();
   });
 
@@ -266,6 +294,10 @@ describe("POST /v1/chat/completions", () => {
     expect(usageService.recordFailure).toHaveBeenCalledExactlyOnceWith({
       apiKeyId,
       requestId,
+      attempts: [
+        expectedAttempt(1, "failed", "network"),
+        expectedAttempt(2, "failed", "network"),
+      ],
     });
   });
 
@@ -287,6 +319,7 @@ describe("POST /v1/chat/completions", () => {
       expect(usageService.recordFailure).toHaveBeenCalledExactlyOnceWith({
         apiKeyId,
         requestId,
+        attempts: [expectedAttempt(1, "failed", failure, upstreamStatus)],
       });
     },
   );
@@ -305,6 +338,7 @@ describe("POST /v1/chat/completions", () => {
     expect(usageService.recordFailure).toHaveBeenCalledExactlyOnceWith({
       apiKeyId,
       requestId,
+      attempts: [expectedAttempt(1, "failed", "network")],
     });
   });
 

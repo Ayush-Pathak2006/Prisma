@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { attemptList } from "../traces/attempts.js";
 import { estimateCostUsd } from "./pricing.js";
 
 const id = z.uuid();
@@ -16,8 +17,13 @@ const completionInput = z.object({
   provider: z.string().trim().min(1).max(64),
   model: z.string().trim().min(1).max(128),
   usage: z.preprocess((value) => value ?? {}, reportedUsage),
+  attempts: attemptList.optional(),
 });
-const failureInput = z.object({ apiKeyId: id, requestId: id });
+const failureInput = z.object({
+  apiKeyId: id,
+  requestId: id,
+  attempts: attemptList.optional(),
+});
 
 export function createUsageService(repository) {
   return {

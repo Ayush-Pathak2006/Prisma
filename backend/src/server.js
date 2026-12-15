@@ -15,6 +15,7 @@ import {
 import { createKeyRepository } from "./modules/keys/repository.js";
 import { createProvider } from "./modules/providers/index.js";
 import { ProviderError } from "./modules/providers/provider-error.js";
+import { createTraceRepository } from "./modules/traces/repository.js";
 import { createUsageRepository } from "./modules/usage/repository.js";
 import { createUsageService } from "./modules/usage/service.js";
 
@@ -69,6 +70,7 @@ async function start() {
       keyRepository,
       service: createGatewayService({ budgetService, provider, usageService }),
     },
+    traces: { keyRepository, repository: createTraceRepository(pool) },
   });
   const server = createServer(app);
 

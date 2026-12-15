@@ -1,6 +1,7 @@
 import { randomInt } from "node:crypto";
 import { setTimeout as delay } from "node:timers/promises";
 import { ProviderError } from "../providers/provider-error.js";
+import { traceAttempt } from "../traces/attempts.js";
 
 export const providerAttemptTimeoutMs = 8_000;
 const retryableStatus = new Set([500, 502, 503, 504]);
@@ -60,17 +61,15 @@ function providerFailure(error, signal, requestId) {
   );
 }
 
-async function callWithRetry(provider, input, signal, waitForRetry) {
-  signal.throwIfAborted();
+async function callWithRetry(attempt, waitForRetry) {
   try {
-    return await provider.generate(input, { signal });
+    return await traceAttempt(attempt);
   } catch (error) {
-    if (signal.aborted || !isRetryable(error)) throw error;
+    if (attempt.signal.aborted || !isRetryable(error)) throw error;
   }
 
-  await waitForRetry(signal);
-  signal.throwIfAborted();
-  return provider.generate(input, { signal });
+  await waitForRetry(attempt.signal);
+  return traceAttempt(attempt);
 }
 
 export function createGatewayService({
@@ -130,18 +129,17 @@ export function createGatewayService({
 
       const request = admission.request;
       const ownership = { apiKeyId, requestId: request.id };
+      const attempts = [];
       let result;
       try {
         result = await callWithRetry(
-          provider,
-          { messages, maxOutputTokens },
-          signal,
+          { provider, input: { messages, maxOutputTokens }, signal, attempts },
           waitForRetry,
         );
       } catch (error) {
         const failure = providerFailure(error, signal, request.id);
         try {
-          await usageService.recordFailure(ownership);
+          await usageService.recordFailure({ ...ownership, attempts });
         } catch {
           throw new GatewayError(
             503,
@@ -159,6 +157,7 @@ export function createGatewayService({
           provider: result.provider,
           model: result.model,
           usage: result.usage,
+          attempts,
         });
       } catch {
         // Do not repeat upstream work or overwrite a possibly committed result.

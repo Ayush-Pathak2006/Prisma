@@ -155,5 +155,5 @@ export function createChatClient(
     return normalizeResponse(body, provider, model);
   }
 
-  return { model, generate };
+  return { provider, model, generate };
 }

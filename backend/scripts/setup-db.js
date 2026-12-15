@@ -17,7 +17,11 @@ try {
 
   const migrations = ["001_api_keys.sql"];
   if (!keysOnly)
-    migrations.push("002_request_admissions.sql", "003_request_usage.sql");
+    migrations.push(
+      "002_request_admissions.sql",
+      "003_request_usage.sql",
+      "004_provider_attempts.sql",
+    );
 
   pool = createPool(loadEnv(process.env), logger);
   for (const name of migrations) {

@@ -1,25 +1,48 @@
+// This CTE only writes attempts for the request transitioned by the UPDATE.
+// PostgreSQL rolls back both writes if either part of the statement fails.
+const insertAttempts = `saved_attempts AS (
+  INSERT INTO prisma.provider_attempts (
+    request_id, attempt_number, provider, model, started_at, finished_at,
+    duration_ms, outcome, error_code, upstream_status
+  )
+  SELECT f.id, a."attemptNumber", a.provider, a.model, a."startedAt",
+         a."finishedAt", a."durationMs", a.outcome, a."errorCode", a."upstreamStatus"
+  FROM finalized AS f
+  CROSS JOIN jsonb_to_recordset($3::jsonb) AS a(
+    "attemptNumber" smallint, provider text, model text, "startedAt" timestamptz,
+    "finishedAt" timestamptz, "durationMs" integer, outcome text,
+    "errorCode" text, "upstreamStatus" smallint
+  )
+)`;
+
 export function createUsageRepository(database) {
   return {
     async markSucceeded({
       apiKeyId,
       requestId,
+      attempts = [],
       provider,
       model,
       usage,
       estimatedCostUsd,
     }) {
       const result = await database.query(
-        `UPDATE prisma.requests
-         SET status = 'succeeded', completed_at = now(), provider = $3,
-             responding_model = $4, input_tokens = $5, output_tokens = $6,
-             total_tokens = $7, cached_input_tokens = $8, reasoning_tokens = $9,
-             estimated_cost_usd = $10
-         WHERE id = $1 AND api_key_id = $2 AND status = 'admitted'
-         RETURNING id AS "requestId", completed_at AS "completedAt",
-                   estimated_cost_usd::text AS "estimatedCostUsd"`,
+        `WITH finalized AS (
+           UPDATE prisma.requests
+           SET status = 'succeeded', completed_at = now(), provider = $4,
+               responding_model = $5, input_tokens = $6, output_tokens = $7,
+               total_tokens = $8, cached_input_tokens = $9, reasoning_tokens = $10,
+               estimated_cost_usd = $11
+           WHERE id = $1 AND api_key_id = $2 AND status = 'admitted'
+           RETURNING id, completed_at, estimated_cost_usd
+         ), ${insertAttempts}
+         SELECT id AS "requestId", completed_at AS "completedAt",
+                estimated_cost_usd::text AS "estimatedCostUsd"
+         FROM finalized`,
         [
           requestId,
           apiKeyId,
+          JSON.stringify(attempts),
           provider,
           model,
           usage.inputTokens,
@@ -34,12 +57,16 @@ export function createUsageRepository(database) {
       return result.rows[0] ?? null;
     },
 
-    async markFailed({ apiKeyId, requestId }) {
+    async markFailed({ apiKeyId, requestId, attempts = [] }) {
       const result = await database.query(
-        `UPDATE prisma.requests
-         SET status = 'failed', completed_at = now()
-         WHERE id = $1 AND api_key_id = $2 AND status = 'admitted'`,
-        [requestId, apiKeyId],
+        `WITH finalized AS (
+           UPDATE prisma.requests
+           SET status = 'failed', completed_at = now()
+           WHERE id = $1 AND api_key_id = $2 AND status = 'admitted'
+           RETURNING id
+         ), ${insertAttempts}
+         SELECT id FROM finalized`,
+        [requestId, apiKeyId, JSON.stringify(attempts)],
       );
 
       return result.rowCount === 1;

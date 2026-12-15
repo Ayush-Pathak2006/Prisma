@@ -37,3 +37,9 @@
 - **Tool and contribution.** Codex wired the chat endpoint, added bounded retry behavior, and tested response timing and terminal failure handling.
 - **Ayush’s contribution.** Ayush approved implementation and requested testing and publication.
 - **Verification.** The Supabase-enabled suite passed 116 tests with one live Gemini check skipped. That [live gateway check](tests/gateway.integration.test.js) passed separately, consuming one quota unit and storing the reported token counts. The fixture rows were removed.
+
+## 15 December 2026 — Module 7
+
+- **Tool and contribution.** Codex drafted the trace schema and ownership query, wired atomic finalization, and implemented redaction and access-boundary tests.
+- **Ayush’s contribution.** Ayush approved the trace implementation and authorized testing and publication after verification.
+- **Verification.** The Supabase-enabled suite passed 128 tests. The [gateway integration tests](tests/gateway.integration.test.js) verified ordered retries, cross-key isolation, and request finalization rollback after a trace write conflict.

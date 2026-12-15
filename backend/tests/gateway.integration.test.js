@@ -17,6 +17,7 @@ import { hashKey, issueVirtualKey } from "../src/modules/keys/credentials.js";
 import { createKeyRepository } from "../src/modules/keys/repository.js";
 import { createProvider } from "../src/modules/providers/index.js";
 import { ProviderError } from "../src/modules/providers/provider-error.js";
+import { createTraceRepository } from "../src/modules/traces/repository.js";
 import { createUsageRepository } from "../src/modules/usage/repository.js";
 import { createUsageService } from "../src/modules/usage/service.js";
 
@@ -37,7 +38,8 @@ async function withGateway(makeProvider, test) {
   const pool = createPool(loadEnv(env), { warn() {} });
   const keyRepository = createKeyRepository(pool);
   const budgetService = createBudgetService(createBudgetRepository(pool));
-  const usageService = createUsageService(createUsageRepository(pool));
+  const usageRepository = createUsageRepository(pool);
+  const usageService = createUsageService(usageRepository);
   const service = createGatewayService({
     budgetService,
     provider,
@@ -47,18 +49,24 @@ async function withGateway(makeProvider, test) {
     checkDatabase: async () => {},
     usage: { keyRepository, service: usageService },
     gateway: { keyRepository, service },
+    traces: { keyRepository, repository: createTraceRepository(pool) },
   });
-  const id = randomUUID();
-  const raw = issueVirtualKey();
-  let created = false;
-  try {
+  const fixtureIds = [];
+  async function issueFixture() {
+    const id = randomUUID();
+    const raw = issueVirtualKey();
     await keyRepository.create({
       id,
       digest: hashKey(raw),
-      label: "Module 6 gateway integration fixture",
+      label: "Gateway integration fixture",
       requestLimit: 1,
     });
-    created = true;
+    fixtureIds.push(id);
+    return { id, raw };
+  }
+
+  try {
+    const { id, raw } = await issueFixture();
     const chat = () =>
       request(app)
         .post("/v1/chat/completions")
@@ -69,6 +77,10 @@ async function withGateway(makeProvider, test) {
         });
     const usage = () =>
       request(app).get("/v1/usage").set("Authorization", `Bearer ${raw}`);
+    const trace = (requestId, key = raw) =>
+      request(app)
+        .get(`/v1/requests/${requestId}`)
+        .set("Authorization", `Bearer ${key}`);
     async function snapshot() {
       const key = await pool.query(
         "SELECT used_requests FROM prisma.api_keys WHERE id = $1",
@@ -82,10 +94,21 @@ async function withGateway(makeProvider, test) {
       );
       return { used: key.rows[0].used_requests, requests: rows.rows };
     }
-    await test({ chat, usage, snapshot, provider });
+    await test({
+      chat,
+      usage,
+      trace,
+      snapshot,
+      provider,
+      id,
+      issueFixture,
+      keyRepository,
+      budgetService,
+      usageRepository,
+    });
   } finally {
     try {
-      if (created) {
+      for (const id of fixtureIds) {
         await pool.query("DELETE FROM prisma.requests WHERE api_key_id = $1", [
           id,
         ]);
@@ -105,7 +128,11 @@ it.runIf(supabaseEnabled)(
   "admits, persists, reports usage, and blocks the next gateway call",
   async () => {
     await withGateway(
-      () => ({ model, generate: vi.fn().mockResolvedValue(mockResult) }),
+      () => ({
+        provider: "gemini",
+        model,
+        generate: vi.fn().mockResolvedValue(mockResult),
+      }),
       async ({ chat, usage, snapshot, provider }) => {
         const completion = await chat().expect(200);
         const requestId = completion.headers["x-request-id"];
@@ -147,6 +174,7 @@ it.runIf(supabaseEnabled)(
   async () => {
     await withGateway(
       () => ({
+        provider: "gemini",
         model,
         generate: vi
           .fn()
@@ -154,7 +182,7 @@ it.runIf(supabaseEnabled)(
             new ProviderError("rate_limit", "fixture limit", 429),
           ),
       }),
-      async ({ chat, usage, snapshot, provider }) => {
+      async ({ chat, usage, trace, snapshot, provider }) => {
         const failed = await chat().expect(503);
         expect(failed.body.error.code).toBe("upstream_rate_limit");
         expect(await snapshot()).toMatchObject({
@@ -169,8 +197,160 @@ it.runIf(supabaseEnabled)(
           ],
         });
         expect((await usage().expect(200)).body.completedRequests).toBe(0);
+        const traced = await trace(failed.headers["x-request-id"]).expect(200);
+        expect(traced.body).toMatchObject({
+          status: "failed",
+          attempts: [
+            {
+              attemptNumber: 1,
+              outcome: "failed",
+              errorCode: "rate_limit",
+              upstreamStatus: 429,
+            },
+          ],
+        });
+        expect(traced.text).not.toContain("fixture limit");
         await chat().expect(429);
         expect(provider.generate).toHaveBeenCalledTimes(1);
+      },
+    );
+  },
+  20_000,
+);
+
+it.runIf(supabaseEnabled)(
+  "traces both attempts of a retry and enforces key ownership",
+  async () => {
+    await withGateway(
+      () => ({
+        provider: "gemini",
+        model,
+        generate: vi
+          .fn()
+          .mockRejectedValueOnce(
+            new ProviderError("unavailable", "private upstream failure", 503),
+          )
+          .mockResolvedValueOnce({
+            ...mockResult,
+            text: "private upstream answer",
+          }),
+      }),
+      async ({
+        chat,
+        trace,
+        snapshot,
+        provider,
+        id,
+        issueFixture,
+        keyRepository,
+      }) => {
+        const foreign = await issueFixture();
+        const completion = await chat().expect(200);
+        const requestId = completion.headers["x-request-id"];
+        const owned = await trace(requestId)
+          .expect(200)
+          .expect("Cache-Control", "no-store");
+
+        expect(owned.body).toMatchObject({
+          requestId,
+          status: "succeeded",
+          requestedModel: model,
+          respondingModel: model,
+          usage: {
+            inputTokens: "8",
+            outputTokens: "1",
+            estimatedCostUsd: "0.000004900",
+          },
+          attempts: [
+            {
+              attemptNumber: 1,
+              provider: "gemini",
+              outcome: "failed",
+              errorCode: "unavailable",
+              upstreamStatus: 503,
+            },
+            {
+              attemptNumber: 2,
+              provider: "gemini",
+              outcome: "succeeded",
+              errorCode: null,
+              upstreamStatus: null,
+            },
+          ],
+        });
+        for (const attempt of owned.body.attempts) {
+          expect(attempt.durationMs).toBeGreaterThanOrEqual(0);
+          expect(Date.parse(attempt.startedAt)).not.toBeNaN();
+          expect(Date.parse(attempt.finishedAt)).not.toBeNaN();
+        }
+        expect(owned.text).not.toContain("private upstream failure");
+        expect(owned.text).not.toContain("private upstream answer");
+        expect(owned.text).not.toContain("Reply with just the word OK.");
+        expect(owned.text).not.toContain(foreign.raw);
+        expect(provider.generate).toHaveBeenCalledTimes(2);
+        expect((await snapshot()).used).toBe(1);
+
+        const denied = await trace(requestId, foreign.raw).expect(404);
+        const missing = await trace(randomUUID(), foreign.raw).expect(404);
+        expect(denied.body).toEqual(missing.body);
+        expect(await keyRepository.revoke(id)).toBe(true);
+        await trace(requestId).expect(401);
+      },
+    );
+  },
+  20_000,
+);
+
+it.runIf(supabaseEnabled)(
+  "rolls back request finalization when a trace insert violates the attempt constraint",
+  async () => {
+    await withGateway(
+      () => ({ provider: "gemini", model, generate: vi.fn() }),
+      async ({ trace, snapshot, id, budgetService, usageRepository }) => {
+        const admission = await budgetService.admit({
+          apiKeyId: id,
+          requestedModel: model,
+        });
+        expect(admission.outcome).toBe("admitted");
+        const requestId = admission.request.id;
+        const startedAt = new Date().toISOString();
+        const attempt = {
+          attemptNumber: 1,
+          provider: "gemini",
+          model,
+          startedAt,
+          finishedAt: startedAt,
+          durationMs: 0,
+          outcome: "succeeded",
+          errorCode: null,
+          upstreamStatus: null,
+        };
+
+        // Bypass service validation to exercise the database's atomic rollback.
+        await expect(
+          usageRepository.markSucceeded({
+            apiKeyId: id,
+            requestId,
+            attempts: [attempt, attempt],
+            provider: "gemini",
+            model,
+            usage: {
+              ...mockResult.usage,
+              cachedInputTokens: null,
+              reasoningTokens: null,
+            },
+            estimatedCostUsd: "0.000004900",
+          }),
+        ).rejects.toMatchObject({ code: "23505" });
+
+        const stored = await trace(requestId).expect(200);
+        expect(stored.body).toMatchObject({
+          status: "admitted",
+          completedAt: null,
+          attempts: [],
+          usage: { estimatedCostUsd: null },
+        });
+        expect((await snapshot()).used).toBe(1);
       },
     );
   },
@@ -185,7 +365,7 @@ it.runIf(geminiEnabled)(
         const real = createProvider(env, {
           timeoutMs: providerAttemptTimeoutMs,
         });
-        return { model: real.model, generate: vi.fn(real.generate) };
+        return { ...real, generate: vi.fn(real.generate) };
       },
       async ({ chat, snapshot, provider }) => {
         const completion = await chat().expect(200);

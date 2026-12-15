@@ -38,3 +38,9 @@ Estimate cost from Gemini 3.5 Flash-Lite’s published standard USD token rates.
 Place all provider attempts under one logical admission. Prisma can make one same-provider retry after a brief randomized delay for a timeout, transport failure, or selected upstream 5xx. Rate or quota responses fail after the first attempt. A fail-fast policy would avoid duplicate upstream work, while this bounded retry can recover transient failures. An eight-second attempt limit and a 20-second admission/upstream window bound model work. The final PostgreSQL write has separate connection and query limits.
 
 Return success only after usage is saved. Mark terminal provider failures as failed without refunding quota. If the provider returns output but saving it fails, return a service error without repeating upstream work. A timed-out attempt may still be billed by the provider, so known completion estimates are a subtotal. The protected HTTP path passed against Supabase with stubs and with one live Gemini call.
+
+## Module 7 request traces
+
+Write a bounded list of provider attempts together with request finalization. Writing each attempt before dispatch would preserve more evidence after a process crash, at the cost of additional database writes on every call. The chosen approach keeps provider I/O outside the database transaction and loses attempt details if Prisma crashes before finalization.
+
+Trace reads constrain both the request ID and the authenticated key in SQL. A key cannot discover another key’s request by comparing the outcome with a missing UUID. The trace stores allowlisted timing, outcome, and provider metadata and excludes prompts, answers, headers, and raw provider errors.
