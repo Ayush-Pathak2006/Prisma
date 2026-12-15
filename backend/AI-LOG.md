@@ -19,3 +19,9 @@
 - **Tool and contribution.** Codex implemented key issuance, authentication, revocation, and the SQL migration, then added HTTP and PostgreSQL lifecycle tests.
 - **Ayush’s contribution.** Ayush approved the implementation and asked Codex to verify it before pushing. The tests used generated fixture keys.
 - **Verification.** All 63 tests passed with Supabase enabled. The [database test](tests/keys.integration.test.js) checked stored digests, successful authentication, rejection after revocation, and preservation of the first revocation timestamp. Its changes were rolled back.
+
+## 15 December 2026 — Module 4
+
+- **Tool and contribution.** Codex checked PostgreSQL’s locking and transaction behavior, implemented the atomic admission statement, and built the service and integration tests.
+- **Ayush’s contribution.** Ayush approved the design, reviewed the implementation walkthrough, and authorized testing and publishing after verification.
+- **Verification.** All 73 tests passed with Supabase enabled. The [budget integration tests](tests/budget.integration.test.js) observed five admissions, 15 denials, five stub calls, and five inserted admission rows for 20 attempts.

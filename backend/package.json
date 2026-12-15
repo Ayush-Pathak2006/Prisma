@@ -9,7 +9,8 @@
   },
   "scripts": {
     "start": "node --env-file-if-exists=.env src/server.js",
-    "db:setup-keys": "node --env-file-if-exists=.env scripts/setup-keys.js",
+    "db:setup": "node --env-file-if-exists=.env scripts/setup-db.js",
+    "db:setup-keys": "node --env-file-if-exists=.env scripts/setup-db.js --keys-only",
     "smoke:llm": "node --env-file-if-exists=.env scripts/smoke-llm.js",
     "lint": "eslint .",
     "format": "prettier --write \"**/*.js\" package.json",

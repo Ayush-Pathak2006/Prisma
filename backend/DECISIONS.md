@@ -19,4 +19,10 @@ Server-defined profiles pair the endpoint with the correct credential. Each clie
 
 Issue opaque keys with 256 bits of randomness and store a unique SHA-256 digest. An indexed digest lookup authenticates the key and checks revocation in one query. A self-contained token would still need a state check for immediate revocation, and recoverable encryption would introduce a decryption secret without a need to recover issued keys.
 
-Use a separate admin credential for issuance and revocation. Return the raw virtual key once, mark that response as non-cacheable, and retain the revoked row for future usage attribution. New authentication checks reject the key after revocation. Module 4 will also check that the key is active at quota admission.
+Use a separate admin credential for issuance and revocation. Return the raw virtual key once, mark that response as non-cacheable, and retain the revoked row for future usage attribution. New authentication checks reject the key after revocation. Admission also checks that the key is still active.
+
+## Module 4 atomic admission
+
+Use one conditional PostgreSQL update and an insert fed by its `RETURNING` rows. Reading the counter before a separate write permits competing callers to agree on stale capacity. An explicit row-locking transaction is also viable but requires more database round trips. The single statement commits the counter and request row together and releases its locks before provider work.
+
+An admitted logical request consumes one unit, even if upstream work later fails. A storage failure during the admission insert rolls the counter back. A process or connection failure after PostgreSQL commits can still leave a charged admission before the provider is called. The [budget integration tests](tests/budget.integration.test.js) verified the last five slots, insert rollback, and revocation between authentication and admission on the development database.
