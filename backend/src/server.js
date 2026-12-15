@@ -6,6 +6,7 @@ import pino from "pino";
 import { createApp } from "./app.js";
 import { loadEnv } from "./config/env.js";
 import { createPool } from "./db/pool.js";
+import { createKeyRepository } from "./modules/keys/repository.js";
 
 const logger = pino({ name: "Prisma" });
 
@@ -30,7 +31,15 @@ async function start() {
     return;
   }
 
-  const app = createApp({ checkDatabase: () => pool.query("SELECT 1") });
+  const app = createApp({
+    checkDatabase: () => pool.query("SELECT 1"),
+    adminKeys: config.ADMIN_API_KEY
+      ? {
+          repository: createKeyRepository(pool),
+          adminApiKey: config.ADMIN_API_KEY,
+        }
+      : undefined,
+  });
   const server = createServer(app);
 
   try {

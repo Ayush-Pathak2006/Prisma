@@ -13,3 +13,9 @@
 - **Tool and contribution.** Codex checked provider documentation, implemented the shared chat client and Gemini profile, and ran the stub tests and live smoke check.
 - **Ayush’s override.** Codex proposed a Gemini-specific adapter first. Ayush asked for a reusable provider client that can accommodate more LLMs as credentials become available. The revised plan separates server-side provider settings from the shared HTTP request path.
 - **Review and evidence.** Ayush configured the key locally and discussed how the provider factory selects the profile and credential before approving tests. The [provider suite](tests/providers.test.js) passed 27 cases. A live Gemini request returned text and token usage, with no credential or response text printed by the smoke command.
+
+## 15 December 2026 — Module 3
+
+- **Tool and contribution.** Codex implemented key issuance, authentication, revocation, and the SQL migration, then added HTTP and PostgreSQL lifecycle tests.
+- **Ayush’s contribution.** Ayush approved the implementation and asked Codex to verify it before pushing. The tests used generated fixture keys.
+- **Verification.** All 63 tests passed with Supabase enabled. The [database test](tests/keys.integration.test.js) checked stored digests, successful authentication, rejection after revocation, and preservation of the first revocation timestamp. Its changes were rolled back.

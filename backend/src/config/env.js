@@ -1,5 +1,6 @@
 import { URL } from "node:url";
 import { z } from "zod";
+import { adminKeyPattern } from "../modules/keys/credentials.js";
 
 function isDatabaseUrl(value) {
   try {
@@ -32,6 +33,10 @@ const envSchema = z.object({
     .default(3000),
   DATABASE_URL: z.string().refine(isDatabaseUrl),
   DATABASE_CA_FILE: z.string().trim().min(1).optional(),
+  ADMIN_API_KEY: z.preprocess(
+    (value) => (typeof value === "string" && !value.trim() ? undefined : value),
+    z.string().trim().regex(adminKeyPattern).optional(),
+  ),
 });
 
 export function loadEnv(env) {

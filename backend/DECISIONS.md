@@ -14,3 +14,9 @@ The [readiness tests](tests/health.test.js) verify HTTP behavior, and the [Supab
 Expose one internal `generate` operation and use the OpenAI-compatible chat format for the first provider. Compared with integrating Gemini’s native format directly, this shares text transport and error normalization across compatible profiles. The trade-off is a narrower API surface and provider-specific differences in optional usage fields. Missing counts remain unknown, and another wire format can use its own client behind the same contract.
 
 Server-defined profiles pair the endpoint with the correct credential. Each client call makes one timed attempt so the future gateway can own the retry and fallback policy. Stub tests verified behavior with two configurations, including a fixture profile, and one live Gemini request succeeded.
+
+## Module 3 virtual keys
+
+Issue opaque keys with 256 bits of randomness and store a unique SHA-256 digest. An indexed digest lookup authenticates the key and checks revocation in one query. A self-contained token would still need a state check for immediate revocation, and recoverable encryption would introduce a decryption secret without a need to recover issued keys.
+
+Use a separate admin credential for issuance and revocation. Return the raw virtual key once, mark that response as non-cacheable, and retain the revoked row for future usage attribution. New authentication checks reject the key after revocation. Module 4 will also check that the key is active at quota admission.
