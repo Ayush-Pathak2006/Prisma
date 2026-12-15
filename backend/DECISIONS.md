@@ -8,3 +8,9 @@ Prisma currently exposes a database readiness endpoint. It starts an Express ser
 - **Readiness.** Keep the HTTP process available during a transient database failure and report `503` from `/health`. A process-only check would miss database outages. A database check at launch alone would miss outages after startup. The query per probe adds a small database round trip.
 
 The [readiness tests](tests/health.test.js) verify HTTP behavior, and the [Supabase test](tests/supabase.integration.test.js) verifies the development database connection. Gateway authentication, budgeting, usage accounting, and fallback decisions will be recorded as those modules are built.
+
+## Module 2 provider contract
+
+Expose one internal `generate` operation and use the OpenAI-compatible chat format for the first provider. Compared with integrating Gemini’s native format directly, this shares text transport and error normalization across compatible profiles. The trade-off is a narrower API surface and provider-specific differences in optional usage fields. Missing counts remain unknown, and another wire format can use its own client behind the same contract.
+
+Server-defined profiles pair the endpoint with the correct credential. Each client call makes one timed attempt so the future gateway can own the retry and fallback policy. Stub tests verified behavior with two configurations, including a fixture profile, and one live Gemini request succeeded.

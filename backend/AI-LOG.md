@@ -6,4 +6,10 @@
 - **Ayush’s contribution.** Ayush approved the plan, asked about configuration validation, pooling, TLS, and shutdown, and configured the Supabase URI and CA locally.
 - **AI correction.** Codex initially selected ESLint 9. npm reported that it was end-of-life, and Codex verified the support status and updated to ESLint 10 before verification.
 - **Verification.** [Automated tests](tests/) checked input validation, readiness behavior, and redaction. The first live TLS check failed. The rerun with the configured CA passed, with 17 total tests passing.
-- **Personal reflections.** Ayush’s own example of overriding an AI suggestion and what he learned are pending his input.
+- **Personal reflections.** Ayush’s notes on what he learned are pending his input.
+
+## 15 December 2026 — Module 2
+
+- **Tool and contribution.** Codex checked provider documentation, implemented the shared chat client and Gemini profile, and ran the stub tests and live smoke check.
+- **Ayush’s override.** Codex proposed a Gemini-specific adapter first. Ayush asked for a reusable provider client that can accommodate more LLMs as credentials become available. The revised plan separates server-side provider settings from the shared HTTP request path.
+- **Review and evidence.** Ayush configured the key locally and discussed how the provider factory selects the profile and credential before approving tests. The [provider suite](tests/providers.test.js) passed 27 cases. A live Gemini request returned text and token usage, with no credential or response text printed by the smoke command.

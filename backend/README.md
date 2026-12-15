@@ -2,7 +2,7 @@
 
 Predictable infrastructure for unpredictable AI providers.
 
-Prisma is a reliability-first LLM gateway under development. The current foundation is an Express service with validated configuration, a PostgreSQL connection pool, and a database readiness endpoint.
+Prisma is a reliability-first LLM gateway under development. The current foundation includes an Express readiness endpoint, a PostgreSQL connection pool, and a reusable text chat client verified against Gemini.
 
 ## Run locally
 
@@ -17,6 +17,8 @@ Keep the database URI and password in your local `.env`. Use `npm.cmd` in Window
 
 ## Check the foundation
 
-Run `npm run lint`, `npm run format:check`, and `npm test`. To include the live Supabase check, set the `PRISMA_TEST_SUPABASE` environment variable to `1` before running `npm test` against your development database. All 17 tests passed with the live check enabled. The tests exercise the HTTP handler and the real database pool separately.
+Run `npm run lint`, `npm run format:check`, and `npm test`. To include the live Supabase check, set the `PRISMA_TEST_SUPABASE` environment variable to `1` before running `npm test` against your development database. The default suite passed 43 tests, with the live Supabase test skipped. The tests exercise the HTTP handler and the real database pool separately.
+
+For the opt-in provider smoke check, add `GEMINI_API_KEY` to your local `.env` and run `npm run smoke:llm` from `backend/`. The default profile uses `gemini-3.5-flash-lite` and can be selected explicitly with `LLM_PROVIDER` and `LLM_MODEL`. The command makes one short text request and prints a summary with token counts.
 
 See [DECISIONS.md](DECISIONS.md) for design choices and [AI-LOG.md](AI-LOG.md) for the record of AI use.
