@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg">
+  <symbol id="terminal" viewBox="0 0 24 24">
+    <rect x="2.5" y="3.5" width="19" height="17" rx="3"/>
+    <path d="m7 9 3 3-3 3m6 0h4"/>
+  </symbol>
+  <symbol id="usage" viewBox="0 0 24 24">
+    <path d="M4 20V10m7.5 10V4M19 20v-7" stroke-width="2.6"/>
+  </symbol>
+  <symbol id="activity" viewBox="0 0 24 24">
+    <path d="M2 12h4l4-9 4.5 18 3.4-9H22"/>
+  </symbol>
+  <symbol id="key" viewBox="0 0 24 24">
+    <path d="M14 13.8a5.9 5.9 0 1 0-3.8-3.8l-8 8V22H6v-3h3v-1.8Z"/>
+    <circle cx="16.6" cy="7.4" r="1" fill="currentColor" stroke="none"/>
+  </symbol>
+  <symbol id="copy" viewBox="0 0 24 24">
+    <rect x="8.5" y="8.5" width="12" height="12" rx="2.3"/>
+    <path d="M5.5 15.5A2.5 2.5 0 0 1 3 13V5.5A2.5 2.5 0 0 1 5.5 3H13a2.5 2.5 0 0 1 2.5 2.5"/>
+  </symbol>
+  <symbol id="request" viewBox="0 0 24 24"><path d="m4 5 7 7-7 7m9-1h7" stroke-width="2.3"/></symbol>
+  <symbol id="response" viewBox="0 0 24 24"><path d="M8.5 3H7a2 2 0 0 0-2 2v4q0 3-3 3 3 0 3 3v4a2 2 0 0 0 2 2h1.5M15.5 3H17a2 2 0 0 1 2 2v4q0 3 3 3-3 0-3 3v4a2 2 0 0 1-2 2h-1.5" stroke-width="2"/></symbol>
+  <symbol id="code" viewBox="0 0 24 24"><path d="m7 7-5 5 5 5m10-10 5 5-5 5M14.5 4l-5 16"/></symbol>
+  <symbol id="lock" viewBox="0 0 24 24"><rect x="5" y="10" width="14" height="11" rx="2.5"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></symbol>
+  <symbol id="down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+  <symbol id="send" viewBox="0 0 24 24"><path d="M3 10.3 20.5 3a.6.6 0 0 1 .8.8L14 21.2a.65.65 0 0 1-1.2 0l-2.4-7.5L3 11.5a.65.65 0 0 1 0-1.2ZM10.4 13.7 21 3"/></symbol>
+  <symbol id="enter" viewBox="0 0 24 24"><path d="M20 5v8a2 2 0 0 1-2 2H4m5-5-5 5 5 5"/></symbol>
+  <symbol id="timer" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
+  <symbol id="tokens" viewBox="0 0 24 24"><path d="m2 7 10-5 10 5-10 5-10-5Zm0 5 10 5 10-5M2 17l10 5 10-5"/></symbol>
+  <symbol id="cost" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.2"/><path d="M15 8.8c-1.5-1.1-5.7-1.1-5.7 1.3 0 2.6 5.5 1.1 5.5 3.9 0 2.2-3.8 2.6-6 1.2M12 6v2m0 8v2"/></symbol>
+  <symbol id="book" viewBox="0 0 24 24"><path d="M12 6Q8 3 2 5v14q6-2 10 1 4-3 10-1V5q-6-2-10 1Zm0 0v14"/></symbol>
+  <symbol id="external" viewBox="0 0 24 24"><path d="M6 18 18 6M6 6h12v12"/></symbol>
+  <symbol id="close" viewBox="0 0 24 24"><path d="m6 6 12 12M6 18 18 6"/></symbol>
+  <symbol id="plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="refresh" viewBox="0 0 24 24"><path d="M3 3v6h6M4 8a9 9 0 1 1-.5 7"/></symbol>
+  <symbol id="github" viewBox="0 0 24 24">
+    <path fill="currentColor" stroke="none" d="M12 1.5a10.75 10.75 0 0 0-3.4 20.96c.54.1.74-.22.74-.52l-.02-2c-3 .66-3.64-1.28-3.64-1.28-.49-1.23-1.2-1.57-1.2-1.57-.98-.67.08-.66.08-.66 1.08.07 1.65 1.11 1.65 1.11.96 1.65 2.52 1.18 3.14.91.1-.7.38-1.18.69-1.45-2.4-.27-4.92-1.2-4.92-5.33 0-1.18.42-2.15 1.11-2.9-.11-.27-.48-1.37.1-2.85 0 0 .91-.3 2.98 1.1a10.32 10.32 0 0 1 5.4 0c2.07-1.4 2.98-1.1 2.98-1.1.58 1.48.21 2.58.1 2.85.69.75 1.11 1.72 1.11 2.9 0 4.15-2.52 5.05-4.93 5.32.39.34.74 1 .74 2v2.94c0 .3.2.62.75.52A10.75 10.75 0 0 0 12 1.5Z"/>
+  </symbol>
+  <symbol id="spark" viewBox="0 0 24 24" stroke="none">
+    <defs><linearGradient id="star" x2=".95" y2=".6"><stop stop-color="#ed5372"/><stop offset=".45" stop-color="#9a71f2"/><stop offset=".8" stop-color="#397bf6"/><stop offset="1" stop-color="#36b6fb"/></linearGradient></defs>
+    <path d="M12 0C13 7 17 11 24 12 17 13 13 17 12 24 11 17 7 13 0 12 7 11 11 7 12 0Z" fill="url(#star)"/>
+  </symbol>
+</svg>

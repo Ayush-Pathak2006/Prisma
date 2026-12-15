@@ -83,6 +83,8 @@ async function withGateway(makeProvider, test) {
       request(app)
         .get(`/v1/requests/${requestId}`)
         .set("Authorization", `Bearer ${key}`);
+    const history = (key = raw) =>
+      request(app).get("/v1/requests").set("Authorization", `Bearer ${key}`);
     async function smoke() {
       const server = app.listen(0, "127.0.0.1");
       try {
@@ -114,6 +116,7 @@ async function withGateway(makeProvider, test) {
       chat,
       usage,
       trace,
+      history,
       smoke,
       snapshot,
       provider,
@@ -255,6 +258,7 @@ it.runIf(supabaseEnabled)(
       async ({
         chat,
         trace,
+        history,
         snapshot,
         provider,
         id,
@@ -310,8 +314,14 @@ it.runIf(supabaseEnabled)(
         const denied = await trace(requestId, foreign.raw).expect(404);
         const missing = await trace(randomUUID(), foreign.raw).expect(404);
         expect(denied.body).toEqual(missing.body);
+        const ownHistory = await history().expect(200);
+        expect(ownHistory.body.requests).toEqual([
+          { requestId, status: "succeeded", createdAt: expect.any(String) },
+        ]);
+        await history(foreign.raw).expect(200, { requests: [] });
         expect(await keyRepository.revoke(id)).toBe(true);
         await trace(requestId).expect(401);
+        await history().expect(401);
       },
     );
   },

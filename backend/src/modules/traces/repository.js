@@ -1,5 +1,19 @@
 export function createTraceRepository(database) {
   return {
+    async listRecentOwned(apiKeyId) {
+      const result = await database.query(
+        `SELECT r.id AS "requestId", r.status, r.created_at AS "createdAt"
+         FROM prisma.requests AS r
+         JOIN prisma.api_keys AS k ON k.id = r.api_key_id AND k.revoked_at IS NULL
+         WHERE r.api_key_id = $1
+         ORDER BY r.created_at DESC, r.id DESC
+         LIMIT 10`,
+        [apiKeyId],
+      );
+
+      return result.rows;
+    },
+
     async findOwned({ requestId, apiKeyId }) {
       const result = await database.query(
         `SELECT r.id AS "requestId", r.status,

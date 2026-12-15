@@ -1,0 +1,421 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Playground · Prisma</title>
+    <link rel="icon" href="/prisma.svg" />
+    <link
+      rel="preload"
+      href="/inter.woff2"
+      as="font"
+      type="font/woff2"
+      crossorigin
+    />
+    <link rel="stylesheet" href="/styles.css" />
+    <script type="module" src="/app.js"></script>
+  </head>
+  <body>
+    <header class="top">
+      <div class="shell top-inner">
+        <a class="brand" href="#playground"
+          ><img src="/prisma.svg" alt="" width="35" height="35" />Prisma</a
+        >
+        <nav aria-label="Gateway">
+          <a href="#playground" aria-current="page"
+            ><svg aria-hidden="true"><use href="/icons.svg#terminal"></use></svg
+            >Playground</a
+          >
+          <a href="#usage"
+            ><svg aria-hidden="true"><use href="/icons.svg#usage"></use></svg
+            >Usage</a
+          >
+          <a href="#traces"
+            ><svg aria-hidden="true"><use href="/icons.svg#activity"></use></svg
+            >Traces</a
+          >
+        </nav>
+        <div class="actions">
+          <a
+            class="health"
+            href="/health"
+            target="_blank"
+            rel="noopener"
+            title="Open the gateway health check"
+          >
+            <span class="dot"></span><span id="health">Checking gateway</span>
+          </a>
+          <button type="button" class="button dark" id="connect">
+            <svg aria-hidden="true"><use href="/icons.svg#key"></use></svg
+            ><span>Connect key</span>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <main>
+      <canvas id="wave" aria-hidden="true"></canvas>
+      <div class="shell workspace">
+        <div class="heading">
+          <h1>Playground</h1>
+          <div class="endpoint">
+            <span id="method">POST</span>
+            <code id="path">/v1/chat/completions</code>
+            <button
+              class="icon-button"
+              id="copy-url"
+              aria-label="Copy endpoint URL"
+              title="Copy endpoint URL"
+            >
+              <svg aria-hidden="true"><use href="/icons.svg#copy"></use></svg>
+            </button>
+          </div>
+        </div>
+
+        <section class="panels" id="playground" aria-label="Playground">
+          <form id="request" class="panel">
+            <div class="panel-head">
+              <h2>
+                <svg aria-hidden="true">
+                  <use href="/icons.svg#request"></use></svg
+                >Request
+              </h2>
+              <button type="button" class="button outline small" id="curl">
+                <svg aria-hidden="true"><use href="/icons.svg#code"></use></svg
+                >cURL
+              </button>
+            </div>
+            <div class="composer">
+              <div class="fields">
+                <div class="field">
+                  <span>Model</span>
+                  <div
+                    class="model"
+                    title="The gateway routes prisma-default to the server-configured model."
+                  >
+                    <svg aria-hidden="true">
+                      <use href="/icons.svg#spark"></use></svg
+                    ><span>prisma-default</span
+                    ><svg aria-hidden="true">
+                      <use href="/icons.svg#lock"></use>
+                    </svg>
+                  </div>
+                </div>
+                <label class="field"
+                  >Max tokens
+                  <input
+                    type="number"
+                    id="max-tokens"
+                    value="256"
+                    min="1"
+                    max="1024"
+                    required
+                  />
+                </label>
+              </div>
+              <div class="prompt-field">
+                <div class="prompt-heading">
+                  <label for="prompt">Prompt</label>
+                  <label class="example-picker">
+                    <svg aria-hidden="true">
+                      <use href="/icons.svg#book"></use></svg
+                    >Prompt ideas
+                    <svg aria-hidden="true">
+                      <use href="/icons.svg#down"></use>
+                    </svg>
+                    <select id="examples" aria-label="Choose a prompt idea">
+                      <option value="" disabled selected>
+                        Choose a prompt
+                      </option>
+                      <option
+                        value="Explain how an LLM gateway works in two sentences."
+                      >
+                        What is an LLM gateway?
+                      </option>
+                      <option value="Why should a gateway limit retries?">
+                        Why limit retries?
+                      </option>
+                      <option
+                        value="Explain how a per-key request budget works."
+                      >
+                        How do request budgets work?
+                      </option>
+                    </select>
+                  </label>
+                </div>
+                <div class="editor">
+                  <textarea
+                    id="prompt"
+                    required
+                    maxlength="8000"
+                    placeholder="Write a prompt for the model…"
+                    aria-describedby="characters"
+                  ></textarea>
+                  <div class="character-count" id="characters"></div>
+                </div>
+              </div>
+              <details id="system">
+                <summary>
+                  <svg aria-hidden="true">
+                    <use href="/icons.svg#plus"></use></svg
+                  >System prompt
+                </summary>
+                <textarea
+                  aria-label="System prompt"
+                  id="instruction"
+                  maxlength="8000"
+                  placeholder="Optional instructions for the model"
+                ></textarea>
+              </details>
+              <button class="button primary" id="send" type="submit">
+                <svg aria-hidden="true"><use href="/icons.svg#send"></use></svg
+                ><span>Send request</span
+                ><kbd
+                  ><span id="modifier">Ctrl</span
+                  ><svg aria-hidden="true">
+                    <use href="/icons.svg#enter"></use></svg
+                ></kbd>
+              </button>
+            </div>
+          </form>
+
+          <article class="panel" id="response" aria-label="Response">
+            <div class="panel-head">
+              <h2>
+                <svg aria-hidden="true">
+                  <use href="/icons.svg#response"></use></svg
+                >Response
+              </h2>
+              <span class="status" role="status" id="result-state"></span>
+            </div>
+            <div class="result-body">
+              <div class="result-toolbar">
+                <div class="tabs" role="group" aria-label="Response format">
+                  <button aria-pressed="true" data-format="text">Text</button>
+                  <button aria-pressed="false" data-format="json">JSON</button>
+                  <button aria-pressed="false" data-format="trace">
+                    Trace
+                  </button>
+                </div>
+                <button
+                  class="icon-button"
+                  id="copy-result"
+                  aria-label="Copy response"
+                  title="Copy response"
+                >
+                  <svg aria-hidden="true">
+                    <use href="/icons.svg#copy"></use>
+                  </svg>
+                </button>
+              </div>
+              <div id="output" tabindex="0" aria-live="polite"></div>
+              <dl class="metrics">
+                <div>
+                  <dt>
+                    <svg aria-hidden="true">
+                      <use href="/icons.svg#timer"></use></svg
+                    >Latency
+                  </dt>
+                  <dd id="latency"></dd>
+                </div>
+                <div>
+                  <dt>
+                    <svg aria-hidden="true">
+                      <use href="/icons.svg#tokens"></use></svg
+                    >Tokens
+                  </dt>
+                  <dd id="tokens"></dd>
+                </div>
+                <div>
+                  <dt>
+                    <svg aria-hidden="true">
+                      <use href="/icons.svg#cost"></use></svg
+                    >Est. cost (INR)
+                  </dt>
+                  <dd id="cost"></dd>
+                </div>
+              </dl>
+            </div>
+          </article>
+        </section>
+
+        <section class="panel" id="usage" aria-label="Usage" hidden>
+          <div class="panel-head">
+            <h2>
+              <svg aria-hidden="true"><use href="/icons.svg#usage"></use></svg
+              >Key usage
+            </h2>
+            <button class="button outline small" id="refresh">
+              <svg aria-hidden="true"><use href="/icons.svg#refresh"></use></svg
+              >Refresh
+            </button>
+          </div>
+          <div class="content">
+            <p id="usage-info" role="status"></p>
+            <dl class="metrics" id="totals">
+              <div>
+                <dt>
+                  <svg aria-hidden="true">
+                    <use href="/icons.svg#response"></use></svg
+                  >Completions
+                </dt>
+                <dd id="completed"></dd>
+              </div>
+              <div>
+                <dt>
+                  <svg aria-hidden="true">
+                    <use href="/icons.svg#tokens"></use></svg
+                  >Total tokens
+                </dt>
+                <dd id="sum-tokens"></dd>
+              </div>
+              <div>
+                <dt>
+                  <svg aria-hidden="true">
+                    <use href="/icons.svg#cost"></use></svg
+                  >Est. spend (INR)
+                </dt>
+                <dd id="sum-cost"></dd>
+              </div>
+            </dl>
+            <dl class="rows" id="breakdown"></dl>
+          </div>
+        </section>
+
+        <section class="panel" id="traces" aria-label="Traces" hidden>
+          <div class="panel-head">
+            <h2>
+              <svg aria-hidden="true">
+                <use href="/icons.svg#activity"></use></svg
+              >Request trace
+            </h2>
+          </div>
+          <div class="content">
+            <form id="lookup">
+              <label for="request-id">Request ID</label>
+              <div class="search">
+                <input
+                  id="request-id"
+                  type="text"
+                  placeholder="Paste an X-Request-Id"
+                  required
+                  autocomplete="off"
+                  autocapitalize="off"
+                  spellcheck="false"
+                />
+                <button class="button dark" type="submit">Look up</button>
+              </div>
+            </form>
+            <p id="history-info" role="status"></p>
+            <div id="recent"></div>
+            <div id="trace" aria-live="polite"></div>
+          </div>
+        </section>
+        <noscript
+          >Enable JavaScript to send requests and view results.</noscript
+        >
+
+        <p class="rate-note">
+          INR estimates use the
+          <a href="https://rbi.org.in/home.aspx" target="_blank" rel="noopener"
+            >FBIL reference rate</a
+          >
+          of ?92.213 per US dollar on 15 December 2026.
+        </p>
+        <footer>
+          <span>Prisma <span class="foot-divider">/</span> LLM Gateway</span>
+          <div>
+            <a
+              href="https://github.com/Ayush-Pathak2006/Prisma/blob/main/backend/README.md"
+              target="_blank"
+              rel="noopener"
+              ><svg aria-hidden="true"><use href="/icons.svg#book"></use></svg
+              >API docs
+              <svg aria-hidden="true">
+                <use href="/icons.svg#external"></use></svg
+            ></a>
+            <a
+              href="https://github.com/Ayush-Pathak2006/Prisma"
+              target="_blank"
+              rel="noopener"
+              ><svg aria-hidden="true"><use href="/icons.svg#github"></use></svg
+              >GitHub
+              <svg aria-hidden="true">
+                <use href="/icons.svg#external"></use></svg
+            ></a>
+          </div>
+        </footer>
+      </div>
+    </main>
+
+    <dialog id="key-dialog" aria-labelledby="key-title">
+      <div class="panel-head">
+        <h2 id="key-title">
+          <svg aria-hidden="true"><use href="/icons.svg#key"></use></svg>Connect
+          virtual key
+        </h2>
+        <button class="icon-button close" aria-label="Close">
+          <svg aria-hidden="true"><use href="/icons.svg#close"></use></svg>
+        </button>
+      </div>
+      <form id="key-form" class="content">
+        <p>
+          Use a Prisma virtual key to send live requests. This tab remembers
+          your key across refreshes until you disconnect or close the tab.
+        </p>
+        <p>
+          <a
+            href="https://github.com/Ayush-Pathak2006/Prisma/blob/main/backend/README.md#manage-virtual-keys-locally"
+            target="_blank"
+            rel="noopener"
+            >How to issue a virtual key</a
+          >
+        </p>
+        <label class="field"
+          >Virtual key
+          <input
+            id="virtual-key"
+            type="password"
+            required
+            placeholder="prisma_vk_…"
+            autocomplete="off"
+            spellcheck="false"
+            autofocus
+          />
+        </label>
+        <p class="error" id="key-error" role="alert"></p>
+        <div class="dialog-actions">
+          <button type="button" class="button outline" id="disconnect">
+            Disconnect
+          </button>
+          <button class="button primary" id="verify-key" type="submit">
+            Connect key
+          </button>
+        </div>
+      </form>
+    </dialog>
+    <dialog id="curl-dialog" aria-labelledby="curl-title">
+      <div class="panel-head">
+        <h2 id="curl-title">
+          <svg aria-hidden="true"><use href="/icons.svg#code"></use></svg>cURL
+          request
+        </h2>
+        <button class="icon-button close" aria-label="Close">
+          <svg aria-hidden="true"><use href="/icons.svg#close"></use></svg>
+        </button>
+      </div>
+      <div class="content">
+        <p>
+          Set <code>PRISMA_VIRTUAL_KEY</code> in your shell, then run this
+          command in Bash.
+        </p>
+        <pre id="command"></pre>
+        <button id="copy-command" class="button dark">
+          <svg aria-hidden="true"><use href="/icons.svg#copy"></use></svg
+          ><span>Copy command</span>
+        </button>
+      </div>
+    </dialog>
+    <div id="notice" role="status"></div>
+  </body>
+</html>

@@ -1,4 +1,5 @@
 import express from "express";
+import { fileURLToPath, URL } from "node:url";
 import { createGatewayRouter } from "./modules/gateway/routes.js";
 import { createAdminKeysRouter } from "./modules/keys/admin-routes.js";
 import { createTraceRouter } from "./modules/traces/routes.js";
@@ -38,6 +39,22 @@ export function createApp({
   if (traces) {
     app.use("/v1/requests", createTraceRouter(traces));
   }
+
+  const frontend = fileURLToPath(
+    new URL("../../frontend/public/", import.meta.url),
+  );
+  app.use(
+    express.static(frontend, {
+      setHeaders(response) {
+        response.setHeader(
+          "Content-Security-Policy",
+          "default-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'",
+        );
+        response.setHeader("X-Content-Type-Options", "nosniff");
+        response.setHeader("Referrer-Policy", "no-referrer");
+      },
+    }),
+  );
 
   return app;
 }

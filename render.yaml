@@ -5,6 +5,11 @@ services:
     plan: free
     branch: main
     rootDir: backend
+    buildFilter:
+      paths:
+        - backend/**
+        - frontend/public/**
+        - render.yaml
     buildCommand: npm ci --omit=dev
     startCommand: npm start
     healthCheckPath: /health

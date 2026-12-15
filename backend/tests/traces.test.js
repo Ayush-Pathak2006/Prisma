@@ -98,7 +98,14 @@ describe("GET /v1/requests/:id", () => {
       ),
     };
     const trace = { requestId, status: "succeeded", attempts: [savedAttempt] };
-    const repository = { findOwned: vi.fn().mockResolvedValue(trace) };
+    const repository = {
+      findOwned: vi.fn().mockResolvedValue(trace),
+      listRecentOwned: vi
+        .fn()
+        .mockResolvedValue([
+          { requestId, status: "succeeded", createdAt: timestamp },
+        ]),
+    };
     const app = createApp({
       checkDatabase: async () => {},
       traces: { keyRepository, repository },
@@ -149,5 +156,22 @@ describe("GET /v1/requests/:id", () => {
       new Error("private storage detail"),
     );
     await get().expect(503).expect({ error: "trace_unavailable" });
+  });
+
+  it("lists only the authenticated key's recent requests and prevents caching", async () => {
+    const { get, repository } = fixture();
+    await get("/v1/requests")
+      .expect("Cache-Control", "no-store")
+      .expect(200, {
+        requests: [{ requestId, status: "succeeded", createdAt: timestamp }],
+      });
+    expect(repository.listRecentOwned).toHaveBeenCalledExactlyOnceWith(ownerId);
+  });
+
+  it("rejects anonymous history reads and caller-supplied key IDs", async () => {
+    const { app, get, repository } = fixture();
+    await request(app).get("/v1/requests").expect(401);
+    await get("/v1/requests?apiKeyId=" + ownerId).expect(400);
+    expect(repository.listRecentOwned).not.toHaveBeenCalled();
   });
 });
