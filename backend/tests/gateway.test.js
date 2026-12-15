@@ -246,6 +246,24 @@ describe("POST /v1/chat/completions", () => {
     expect(provider.generate).not.toHaveBeenCalled();
   });
 
+  it("explains the Prisma virtual key limit when it blocks an over-budget request", async () => {
+    const { post, budgetService, provider } = fixture();
+    budgetService.admit.mockResolvedValueOnce({ outcome: "exhausted" });
+
+    await post()
+      .send(chat)
+      .expect(429, {
+        error: {
+          code: "budget_exhausted",
+          type: "rate_limit_error",
+          message:
+            "Prisma blocked this request because this virtual key has reached its limit of 5 requests. No call was sent to the model provider.",
+          requestBudget: { limit: 5, used: 5, remaining: 0 },
+        },
+      });
+    expect(provider.generate).not.toHaveBeenCalled();
+  });
+
   it("keeps an unconfigured provider from consuming a quota slot", async () => {
     const { post, budgetService } = fixture({ configured: false });
     const response = await post().send(chat).expect(503);

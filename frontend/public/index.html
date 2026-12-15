@@ -36,15 +36,10 @@
           >
         </nav>
         <div class="actions">
-          <a
-            class="health"
-            href="/health"
-            target="_blank"
-            rel="noopener"
-            title="Open the gateway health check"
-          >
-            <span class="dot"></span><span id="health">Checking gateway</span>
-          </a>
+          <button type="button" class="health" title="Refresh gateway status">
+            <span class="dot" aria-hidden="true"></span
+            ><span id="health" aria-live="polite">Checking gateway…</span>
+          </button>
           <button type="button" class="button dark" id="connect">
             <svg aria-hidden="true"><use href="/icons.svg#key"></use></svg
             ><span>Connect key</span>
@@ -176,6 +171,12 @@
                     <use href="/icons.svg#enter"></use></svg
                 ></kbd>
               </button>
+              <p
+                class="request-budget"
+                id="request-budget"
+                role="status"
+                hidden
+              ></p>
             </div>
           </form>
 

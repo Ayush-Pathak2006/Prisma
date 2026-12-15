@@ -11,7 +11,10 @@ const chatBody = z.strictObject({
   stream: z.literal(false).optional(),
 });
 
-function sendError(response, { status, code, message, requestId }) {
+function sendError(
+  response,
+  { status, code, message, requestId, requestBudget },
+) {
   if (requestId) response.set("X-Request-Id", requestId);
   if (status === 401) response.set("WWW-Authenticate", "Bearer");
   const type =
@@ -19,7 +22,14 @@ function sendError(response, { status, code, message, requestId }) {
       401: "authentication_error",
       429: "rate_limit_error",
     }[status] ?? (status >= 500 ? "server_error" : "invalid_request_error");
-  return response.status(status).json({ error: { message, type, code } });
+  return response.status(status).json({
+    error: {
+      message,
+      type,
+      code,
+      ...(requestBudget && { requestBudget }),
+    },
+  });
 }
 
 function completionBody(request, result) {
@@ -97,9 +107,18 @@ export function createGatewayRouter({ keyRepository, service }) {
     },
   );
 
-  router.use((error, _request, response, next) => {
+  router.use((error, request, response, next) => {
     if (response.headersSent) return next(error);
-    if (error instanceof GatewayError) return sendError(response, error);
+    if (error instanceof GatewayError) {
+      if (error.code !== "budget_exhausted") return sendError(response, error);
+      const limit = request.virtualKey.requestLimit;
+      return sendError(response, {
+        status: error.status,
+        code: error.code,
+        message: `Prisma blocked this request because this virtual key has reached its limit of ${limit} ${limit === 1 ? "request" : "requests"}. No call was sent to the model provider.`,
+        requestBudget: { limit, used: limit, remaining: 0 },
+      });
+    }
     if (error.type === "entity.parse.failed") {
       return sendError(
         response,

@@ -17,7 +17,7 @@ curl -i -sS https://prisma-gateway.onrender.com/v1/chat/completions \
   -d '{"model":"prisma-default","messages":[{"role":"user","content":"Reply with just the word OK."}],"max_tokens":256}'
 ```
 
-Use the same bearer token with `GET /v1/usage` to see estimated spend and `GET /v1/requests/{id}` to inspect the attempt trace. A request beyond the key’s allowance returns `429 budget_exhausted`.
+Use the same bearer token with `GET /v1/usage` to see estimated spend and the virtual key’s request budget. Use `GET /v1/requests/{id}` to inspect the attempt trace. When the key reaches its request limit, Prisma returns `429 budget_exhausted` with the limit and zero remaining requests. The blocked request never reaches Gemini.
 
 ## Review the implementation
 

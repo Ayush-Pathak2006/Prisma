@@ -84,7 +84,14 @@ export function createUsageRepository(database) {
                 CASE WHEN COUNT(output_tokens) = COUNT(*)
                      THEN COALESCE(SUM(output_tokens), 0)::text END AS "outputTokens",
                 CASE WHEN COUNT(total_tokens) = COUNT(*)
-                     THEN COALESCE(SUM(total_tokens), 0)::text END AS "totalTokens"
+                     THEN COALESCE(SUM(total_tokens), 0)::text END AS "totalTokens",
+                (SELECT jsonb_build_object(
+                   'limit', k.request_limit,
+                   'used', k.used_requests,
+                   'remaining', k.request_limit - k.used_requests
+                 )
+                 FROM prisma.api_keys AS k
+                 WHERE k.id = $1) AS "requestBudget"
          FROM prisma.requests
          WHERE api_key_id = $1 AND status = 'succeeded'`,
         [apiKeyId],

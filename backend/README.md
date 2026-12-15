@@ -32,7 +32,7 @@ Configure a provider, run the database setup and issue a virtual key as describe
 
 ## Verification
 
-Run `npm run lint`, `npm run format:check`, and `npm test`. The default suite passed 130 tests with 12 opt-in cases skipped. After `npm run db:setup` on a separate development database, set `PRISMA_TEST_SUPABASE=1` to include PostgreSQL integration tests. The earlier Supabase run passed 134 tests. A separate live Render smoke test verified one Gemini completion, persisted usage, its trace, and budget exhaustion on the next request.
+Run `npm run lint`, `npm run format:check`, and `npm test`. The default suite passed 131 tests with 12 opt-in cases skipped. After `npm run db:setup` on a separate development database, set `PRISMA_TEST_SUPABASE=1` to include PostgreSQL integration tests. The earlier Supabase run passed 134 tests. A separate live Render smoke test verified one Gemini completion, persisted usage, its trace, and budget exhaustion on the next request.
 
 ## Configure the provider
 
@@ -59,11 +59,11 @@ curl -sS http://localhost:3000/v1/chat/completions \
   -d '{"model":"prisma-default","messages":[{"role":"user","content":"Reply with just the word OK."}],"max_tokens":256}'
 ```
 
-Prisma accepts non-streaming text messages with the roles `system`, `user`, and `assistant`. The model alias selects the server-configured upstream. The response includes `X-Request-Id` for the admitted request. A gateway budget rejection returns `429`; an upstream rate limit returns `503` with `upstream_rate_limit`.
+Prisma accepts non-streaming text messages with the roles `system`, `user`, and `assistant`. The model alias selects the server-configured upstream. The response includes `X-Request-Id` for an admitted request. When Prisma blocks a request at the virtual key’s limit, it returns `429 budget_exhausted` and includes the allowance in `error.requestBudget`. An upstream rate limit returns `503 upstream_rate_limit`.
 
 ## Check your usage
 
-`GET /v1/usage` with a virtual key as the bearer token returns that key’s completed request count, token totals, and estimated USD subtotal. The subtotal includes only priced completions, and the response also reports the number of unpriced completions. Decimal amounts and token totals are strings to preserve precision. A token total is `null` if any completed request lacks that count.
+`GET /v1/usage` with a virtual key as the bearer token returns that key’s request allowance, completed request count, token totals, and estimated USD subtotal. The `requestBudget` fields are `limit`, `used`, and `remaining`. Each admitted request consumes a slot even if the provider call fails. The subtotal includes only priced completions, and the response also reports the number of unpriced completions. Decimal amounts and token totals are strings to preserve precision. A token total is `null` if any completed request lacks that count.
 
 The estimate uses standard list prices for Gemini 3.5 Flash-Lite. It can differ from account billing, including when a timed-out attempt used tokens that were never reported.
 

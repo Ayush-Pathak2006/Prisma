@@ -128,11 +128,16 @@ async function call(path, key, body) {
 }
 
 async function checkHealth() {
+  const button = $(".health");
+  if (button.getAttribute("aria-busy") === "true") return;
+  button.setAttribute("aria-busy", "true");
+  button.classList.remove("online", "offline");
+  $("#health").textContent = "Checking gateway…";
   const response = await call("/health");
   const ready = response.status === 200 && response.body.status === "ok";
-  $(".health").className = "health " + (ready ? "online" : "offline");
+  button.classList.add(ready ? "online" : "offline");
   $("#health").textContent = ready ? "Gateway online" : "Gateway unavailable";
-  $(".health").title = $("#health").textContent + " · Open health check";
+  button.removeAttribute("aria-busy");
 }
 
 function route() {
@@ -181,6 +186,7 @@ function setKey(key, usage) {
   traceLoad++;
   historyLoad++;
   summary = usage;
+  renderBudget(summary?.requestBudget);
   result = null;
   if (replacingKey) {
     $("#request").reset();
@@ -324,6 +330,15 @@ function responseText() {
     "No text returned."
   );
 }
+
+function renderBudget(budget) {
+  const label = $("#request-budget");
+  label.hidden = !budget;
+  label.textContent = budget
+    ? `Prisma virtual key · ${count(budget.used)} of ${count(budget.limit)} requests used`
+    : "";
+}
+
 function renderResponse(nextFormat) {
   format = nextFormat;
   const out = $("#output");
@@ -333,7 +348,9 @@ function renderResponse(nextFormat) {
   status.textContent = result
     ? success
       ? "200 OK"
-      : (result.status || "Network") + " error"
+      : result.body.error?.code === "budget_exhausted"
+        ? "429 · Prisma key limit"
+        : (result.status || "Network") + " error"
     : "";
   $("#latency").textContent =
     result?.latency == null ? "—" : time(result.latency);
@@ -406,6 +423,8 @@ $("#request").onsubmit = async (event) => {
   }
   try {
     result = await call("/v1/chat/completions", virtualKey, body);
+    if (result.body.error?.requestBudget)
+      renderBudget(result.body.error.requestBudget);
     renderResponse(format);
     if (result.requestId) {
       const trace = await call("/v1/requests/" + result.requestId, virtualKey);
@@ -413,7 +432,7 @@ $("#request").onsubmit = async (event) => {
       else result.traceError = true;
       if (currentPage === "traces") showTraces();
     }
-    if (currentPage === "usage") await loadUsage();
+    loadUsage();
   } finally {
     toggleBusy(false);
     renderResponse(format);
@@ -465,10 +484,12 @@ async function loadUsage() {
   $("#refresh").disabled = false;
   if (response.status === 200) {
     summary = response.body;
+    renderBudget(summary.requestBudget);
     showUsage();
     return;
   }
   $("#totals").hidden = true;
+  if (response.status === 401) renderBudget();
   $("#breakdown").replaceChildren();
   $("#usage-info").textContent =
     response.status === 401
@@ -551,5 +572,7 @@ if (virtualKey) $("#connect span").textContent = "Key remembered";
 updatePrompt();
 renderResponse("text");
 route();
+if (virtualKey && currentPage !== "usage") loadUsage();
 checkHealth();
+$(".health").addEventListener("click", checkHealth);
 window.addEventListener("focus", checkHealth);

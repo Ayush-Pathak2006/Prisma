@@ -65,6 +65,7 @@ it.runIf(process.env.PRISMA_TEST_SUPABASE === "1")(
         .expect(200)
         .expect({
           completedRequests: 0,
+          requestBudget: { limit: 6, used: 1, remaining: 5 },
           pricedRequests: 0,
           unpricedRequests: 0,
           estimatedCostUsd: "0.000000000",
@@ -84,6 +85,7 @@ it.runIf(process.env.PRISMA_TEST_SUPABASE === "1")(
         .expect(200)
         .expect({
           completedRequests: 1,
+          requestBudget: { limit: 6, used: 2, remaining: 4 },
           pricedRequests: 0,
           unpricedRequests: 1,
           estimatedCostUsd: null,
@@ -125,6 +127,7 @@ it.runIf(process.env.PRISMA_TEST_SUPABASE === "1")(
         .expect(200)
         .expect({
           completedRequests: 2,
+          requestBudget: { limit: 6, used: 3, remaining: 3 },
           pricedRequests: 1,
           unpricedRequests: 1,
           estimatedCostUsd: "0.000004900",
@@ -135,6 +138,7 @@ it.runIf(process.env.PRISMA_TEST_SUPABASE === "1")(
         .expect(200)
         .expect({
           completedRequests: 1,
+          requestBudget: { limit: 6, used: 1, remaining: 5 },
           pricedRequests: 1,
           unpricedRequests: 0,
           estimatedCostUsd: "0.000180000",

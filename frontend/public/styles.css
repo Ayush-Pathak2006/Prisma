@@ -26,6 +26,12 @@
   color: var(--muted);
   font-size: 12px;
 }
+.request-budget {
+  margin-top: 10px;
+  color: var(--muted);
+  font-size: 13px;
+  text-align: center;
+}
 .rate-note a,
 #key-form p a {
   display: inline;
@@ -191,6 +197,15 @@ summary:hover,
   font-size: 13px;
   font-weight: 490;
   gap: 9px;
+  padding: 8px 10px;
+  border-radius: 8px;
+  margin-inline: -10px;
+}
+.health:hover {
+  background-color: #f6f5f3;
+}
+.health[aria-busy="true"] {
+  cursor: wait;
 }
 .dot {
   width: 7px;
@@ -896,7 +911,8 @@ pre {
     font-size: 13px;
   }
   .health {
-    padding: 9px 0 9px 8px;
+    min-width: 40px;
+    min-height: 40px;
   }
   #health {
     position: absolute;
