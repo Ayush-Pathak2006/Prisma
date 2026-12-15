@@ -2,7 +2,7 @@
 
 Predictable infrastructure for unpredictable AI providers.
 
-Prisma authenticates chat requests with virtual keys, enforces request allowances in PostgreSQL, and records usage before returning a Gemini response. The deployed API is available at `https://prisma-gateway.onrender.com`. [Check readiness](https://prisma-gateway.onrender.com/health) · [Live example request](../README.md#try-one-request)
+Prisma authenticates chat requests with virtual keys, enforces request allowances in PostgreSQL, and records usage before returning a Gemini response. [Open the live Prisma playground](https://prisma-gateway.onrender.com/) · [Live example request](../README.md#try-one-request)
 
 ```mermaid
 flowchart LR

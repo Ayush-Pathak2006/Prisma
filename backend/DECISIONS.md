@@ -1,6 +1,6 @@
 # Prisma engineering decisions
 
-Prisma is an HTTP gateway that forwards text chat to Gemini after authenticating a virtual key and reserving one request from that key’s allowance. It saves usage and a redacted provider-attempt trace before returning success. Clients can retrieve their own usage and request traces. The [deployed gateway](https://prisma-gateway.onrender.com/health) runs on Render with PostgreSQL on Supabase.
+Prisma is an HTTP gateway that forwards text chat to Gemini after authenticating a virtual key and reserving one request from that key’s allowance. It saves usage and a redacted provider-attempt trace before returning success. Clients can retrieve their own usage and request traces. The [deployed gateway](https://prisma-gateway.onrender.com/) runs on Render with PostgreSQL on Supabase.
 
 ## Request lifecycle
 

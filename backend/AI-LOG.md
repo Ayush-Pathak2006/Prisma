@@ -54,7 +54,7 @@ OpenAI Codex generated most of the implementation and tests, researched provider
 ## Modules 8 and 9
 
 - **Tool and contribution.** Codex prepared a Render Blueprint, CI workflow, smoke command, and submission documentation. Ayush directed the two modules to be completed together and verified before publishing.
-- **Verification.** The Supabase regression run passed 134 tests. After Ayush deployed the gateway and configured its secrets, Codex ran the [smoke test](scripts/gateway-smoke.js) against [Render](https://prisma-gateway.onrender.com/health). A temporary key allowed one Gemini chat, usage and trace reads succeeded, and the next chat returned `429`. Codex then revoked the key.
+- **Verification.** The Supabase regression run passed 134 tests. After Ayush deployed the gateway and configured its secrets, Codex ran the [smoke test](scripts/gateway-smoke.js) against the [live Prisma gateway](https://prisma-gateway.onrender.com/). A temporary key allowed one Gemini chat, usage and trace reads succeeded, and the next chat returned `429`. Codex then revoked the key.
 
 ## Browser interface
 
