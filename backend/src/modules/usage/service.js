@@ -17,6 +17,7 @@ const completionInput = z.object({
   model: z.string().trim().min(1).max(128),
   usage: z.preprocess((value) => value ?? {}, reportedUsage),
 });
+const failureInput = z.object({ apiKeyId: id, requestId: id });
 
 export function createUsageService(repository) {
   return {
@@ -36,6 +37,16 @@ export function createUsageService(repository) {
         throw new Error("Usage could not be saved for the admitted request.");
       }
       return saved;
+    },
+
+    async recordFailure(input) {
+      const parsed = failureInput.safeParse(input);
+      if (!parsed.success) {
+        throw new TypeError("Expected valid request ownership.");
+      }
+      if (!(await repository.markFailed(parsed.data))) {
+        throw new Error("Failure could not be saved for the admitted request.");
+      }
     },
 
     async getSummary(apiKeyId) {

@@ -31,3 +31,9 @@
 - **Tool and contribution.** Codex checked the published token rates, implemented fixed-precision usage accounting, and added tests for pricing, authorization, and PostgreSQL persistence.
 - **Ayush’s contribution.** Ayush approved the plan, requested the implementation, and authorized testing after the walkthrough.
 - **Verification.** All 94 tests passed with Supabase enabled. The [usage integration test](tests/usage.integration.test.js) verified two-key isolation, priced and unknown usage, and protection against duplicate or wrong-owner writes. It rolled back its test rows.
+
+## 15 December 2026 — Module 6
+
+- **Tool and contribution.** Codex wired the chat endpoint, added bounded retry behavior, and tested response timing and terminal failure handling.
+- **Ayush’s contribution.** Ayush approved implementation and requested testing and publication.
+- **Verification.** The Supabase-enabled suite passed 116 tests with one live Gemini check skipped. That [live gateway check](tests/gateway.integration.test.js) passed separately, consuming one quota unit and storing the reported token counts. The fixture rows were removed.

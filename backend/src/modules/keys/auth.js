@@ -31,22 +31,30 @@ export function requireAdmin(adminApiKey) {
   };
 }
 
-export function requireVirtualKey(repository) {
+function defaultVirtualKeyError(response, status, code) {
+  if (status === 401) return unauthorized(response);
+  return response.status(status).json({ error: code });
+}
+
+export function requireVirtualKey(
+  repository,
+  sendError = defaultVirtualKeyError,
+) {
   return async (request, response, next) => {
     const token = getBearerToken(request.get("authorization"));
     if (!token || !virtualKeyPattern.test(token)) {
-      return unauthorized(response);
+      return sendError(response, 401, "unauthorized");
     }
 
     let key;
     try {
       key = await repository.findActiveByHash(hashKey(token));
     } catch {
-      return response.status(503).json({ error: "key_store_unavailable" });
+      return sendError(response, 503, "key_store_unavailable");
     }
 
     if (!key) {
-      return unauthorized(response);
+      return sendError(response, 401, "unauthorized");
     }
 
     request.virtualKey = { id: key.id, requestLimit: key.requestLimit };

@@ -6,7 +6,15 @@ import pino from "pino";
 import { createApp } from "./app.js";
 import { loadEnv } from "./config/env.js";
 import { createPool } from "./db/pool.js";
+import { createBudgetRepository } from "./modules/budget/repository.js";
+import { createBudgetService } from "./modules/budget/service.js";
+import {
+  createGatewayService,
+  providerAttemptTimeoutMs,
+} from "./modules/gateway/service.js";
 import { createKeyRepository } from "./modules/keys/repository.js";
+import { createProvider } from "./modules/providers/index.js";
+import { ProviderError } from "./modules/providers/provider-error.js";
 import { createUsageRepository } from "./modules/usage/repository.js";
 import { createUsageService } from "./modules/usage/service.js";
 
@@ -35,6 +43,19 @@ async function start() {
 
   const keyRepository = createKeyRepository(pool);
   const usageService = createUsageService(createUsageRepository(pool));
+  const budgetService = createBudgetService(createBudgetRepository(pool));
+  let provider = null;
+  try {
+    provider = createProvider(process.env, {
+      timeoutMs: providerAttemptTimeoutMs,
+    });
+  } catch (error) {
+    if (!(error instanceof ProviderError) || error.code !== "configuration") {
+      await pool.end();
+      throw error;
+    }
+    logger.warn("Chat provider is not configured");
+  }
   const app = createApp({
     checkDatabase: () => pool.query("SELECT 1"),
     adminKeys: config.ADMIN_API_KEY
@@ -44,6 +65,10 @@ async function start() {
         }
       : undefined,
     usage: { keyRepository, service: usageService },
+    gateway: {
+      keyRepository,
+      service: createGatewayService({ budgetService, provider, usageService }),
+    },
   });
   const server = createServer(app);
 

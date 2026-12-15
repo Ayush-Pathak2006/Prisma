@@ -34,6 +34,17 @@ export function createUsageRepository(database) {
       return result.rows[0] ?? null;
     },
 
+    async markFailed({ apiKeyId, requestId }) {
+      const result = await database.query(
+        `UPDATE prisma.requests
+         SET status = 'failed', completed_at = now()
+         WHERE id = $1 AND api_key_id = $2 AND status = 'admitted'`,
+        [requestId, apiKeyId],
+      );
+
+      return result.rowCount === 1;
+    },
+
     async summarize(apiKeyId) {
       const result = await database.query(
         `SELECT COUNT(*)::integer AS "completedRequests",

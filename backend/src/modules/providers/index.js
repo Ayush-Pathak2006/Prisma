@@ -30,6 +30,12 @@ export function createProvider(env, options) {
   }
 
   const model = env.LLM_MODEL?.trim() || profile.defaultModel;
+  if (model.length > 128) {
+    throw new ProviderError(
+      "configuration",
+      "LLM_MODEL must be at most 128 characters.",
+    );
+  }
   return createChatClient(
     { provider, endpoint: profile.endpoint, model, apiKey },
     options,

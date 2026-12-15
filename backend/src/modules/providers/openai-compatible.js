@@ -1,21 +1,10 @@
 import { z } from "zod";
+import { chatMessages, maxOutputTokens } from "./chat-request.js";
 import { ProviderError } from "./provider-error.js";
 
 const requestSchema = z.object({
-  messages: z
-    .array(
-      z.object({
-        role: z.enum(["system", "user", "assistant"]),
-        content: z
-          .string()
-          .min(1)
-          .max(8_000)
-          .refine((text) => text.trim() !== ""),
-      }),
-    )
-    .min(1)
-    .max(32),
-  maxOutputTokens: z.number().int().min(1).max(1_024).default(256),
+  messages: chatMessages,
+  maxOutputTokens,
 });
 
 function statusError(status) {
@@ -106,7 +95,7 @@ export function createChatClient(
   { provider, endpoint, model, apiKey },
   { fetchImpl = globalThis.fetch, timeoutMs = 12_000 } = {},
 ) {
-  async function generate(request) {
+  async function generate(request, { signal: deadline } = {}) {
     const input = requestSchema.safeParse(request);
     if (!input.success) {
       throw new ProviderError(
@@ -115,8 +104,11 @@ export function createChatClient(
       );
     }
 
-    // This same signal covers both the request and reading the response.
-    const signal = globalThis.AbortSignal.timeout(timeoutMs);
+    // Either timeout can interrupt the request or reading its response.
+    const attempt = globalThis.AbortSignal.timeout(timeoutMs);
+    const signal = deadline
+      ? globalThis.AbortSignal.any([attempt, deadline])
+      : attempt;
     let response;
     try {
       response = await fetchImpl(endpoint, {
@@ -163,5 +155,5 @@ export function createChatClient(
     return normalizeResponse(body, provider, model);
   }
 
-  return { generate };
+  return { model, generate };
 }

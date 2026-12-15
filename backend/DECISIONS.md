@@ -29,6 +29,12 @@ An admitted logical request consumes one unit, even if upstream work later fails
 
 ## Module 5 usage and estimated spend
 
-Finalize usage with a guarded update on the admitted request and its owning key. This avoids a separate event store and prevents a duplicate finalization from changing previously recorded usage. The production chat path will await this write in Module 6.
+Finalize usage with a guarded update on the admitted request and its owning key. This avoids a separate event store and prevents a duplicate finalization from changing previously recorded usage. The chat path awaits this write before returning success.
 
 Estimate cost from Gemini 3.5 Flash-Lite’s published standard USD token rates. Preserve provider-reported counts separately, using reported total minus input for the output-and-thinking estimate on this text-only path when the counts reconcile. If the cache count is absent, use the standard input rate. A missing required count or unpriced model stays unknown. PostgreSQL stores exact decimal estimates, and the usage endpoint returns the priced subtotal with coverage counts. This estimate does not account for an account’s tier or provider charges that were never reported. [Google pricing](https://aistudio.google.com/docs/pricing#gemini-3.5-flash-lite)
+
+## Module 6 gateway and retries
+
+Place all provider attempts under one logical admission. Prisma can make one same-provider retry after a brief randomized delay for a timeout, transport failure, or selected upstream 5xx. Rate or quota responses fail after the first attempt. A fail-fast policy would avoid duplicate upstream work, while this bounded retry can recover transient failures. An eight-second attempt limit and a 20-second admission/upstream window bound model work. The final PostgreSQL write has separate connection and query limits.
+
+Return success only after usage is saved. Mark terminal provider failures as failed without refunding quota. If the provider returns output but saving it fails, return a service error without repeating upstream work. A timed-out attempt may still be billed by the provider, so known completion estimates are a subtotal. The protected HTTP path passed against Supabase with stubs and with one live Gemini call.
