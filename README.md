@@ -1,0 +1,20 @@
+# Prisma
+
+Predictable infrastructure for unpredictable AI providers.
+
+Prisma is a reliability-first LLM gateway under development. The current foundation is an Express service with validated configuration, a PostgreSQL connection pool, and a database readiness endpoint.
+
+## Run locally
+
+1. Install dependencies with `npm ci` on Node.js 24.
+2. Copy `.env.example` to `.env`. In your Supabase development project, open **Connect** and choose **Session pooler**. Set `DATABASE_URL` to the resulting PostgreSQL URI with the database password URL-encoded. Keep connection options out of the URI.
+3. In Supabase, open **Database Settings → SSL Configuration** and download the official CA certificate. Save it locally and set `DATABASE_CA_FILE` to the file path, for example `./prod-ca-2021.crt`. [Supabase SSL configuration](https://supabase.com/docs/guides/platform/ssl-enforcement#a-note-about-postgres-ssl-modes)
+4. Run `npm start`, then request `http://localhost:3000/health`. The endpoint returns `200` when PostgreSQL answers and `503` when the readiness query fails.
+
+Keep the database URI and password in your local `.env`. Use `npm.cmd` in Windows PowerShell if `npm` resolves to a blocked PowerShell script.
+
+## Check the foundation
+
+Run `npm run lint`, `npm run format:check`, and `npm test`. The full suite passed all 17 tests, including the opt-in live Supabase check. See [TEST-REPORT.md](TEST-REPORT.md) for reproduction steps and coverage limits.
+
+See [DECISIONS.md](DECISIONS.md) for design choices, [RESEARCH.md](RESEARCH.md) for the sources behind them, and [AI-LOG.md](AI-LOG.md) for the record of AI use.
