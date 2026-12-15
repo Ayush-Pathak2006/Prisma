@@ -32,7 +32,7 @@ Configure a provider, run the database setup and issue a virtual key as describe
 
 ## Verification
 
-Run `npm run lint`, `npm run format:check`, and `npm test`. The default suite passed 131 tests with 12 opt-in cases skipped. After `npm run db:setup` on a separate development database, set `PRISMA_TEST_SUPABASE=1` to include PostgreSQL integration tests. The earlier Supabase run passed 134 tests. A separate live Render smoke test verified one Gemini completion, persisted usage, its trace, and budget exhaustion on the next request.
+Run `npm run lint`, `npm run format:check`, and `npm test`. The default suite passed 132 tests with 12 opt-in cases skipped. After `npm run db:setup` on a separate development database, set `PRISMA_TEST_SUPABASE=1` to include PostgreSQL integration tests. The earlier Supabase run passed 134 tests. A separate live Render smoke test verified one Gemini completion, persisted usage, its trace, and budget exhaustion on the next request.
 
 ## Configure the provider
 

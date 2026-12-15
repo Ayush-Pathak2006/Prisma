@@ -2,7 +2,10 @@ import { setTimeout as delay } from "node:timers/promises";
 import request from "supertest";
 import { describe, expect, it, vi } from "vitest";
 import { createApp } from "../src/app.js";
-import { createGatewayService } from "../src/modules/gateway/service.js";
+import {
+  createGatewayService,
+  providerAttemptTimeoutMs,
+} from "../src/modules/gateway/service.js";
 import { createChatClient } from "../src/modules/providers/openai-compatible.js";
 import { ProviderError } from "../src/modules/providers/provider-error.js";
 
@@ -376,6 +379,68 @@ describe("POST /v1/chat/completions", () => {
     expect(budgetService.admit).toHaveBeenCalledTimes(1);
     expect(usageService.recordFailure).not.toHaveBeenCalled();
   });
+});
+
+it("returns a slow Gemini completion without retrying after the old deadline", async () => {
+  vi.useFakeTimers();
+  const timeout = vi
+    .spyOn(globalThis.AbortSignal, "timeout")
+    .mockImplementation((ms) => {
+      const controller = new globalThis.AbortController();
+      globalThis.setTimeout(() => controller.abort(), ms);
+      return controller.signal;
+    });
+  try {
+    const fetchImpl = vi.fn(
+      (_url, { signal }) =>
+        new Promise((resolve, reject) => {
+          const timer = globalThis.setTimeout(() => {
+            resolve(
+              globalThis.Response.json({
+                choices: [{ message: { content: result.text } }],
+              }),
+            );
+          }, 11_000);
+          signal.addEventListener(
+            "abort",
+            () => {
+              globalThis.clearTimeout(timer);
+              reject(signal.reason);
+            },
+            { once: true },
+          );
+        }),
+    );
+    const provider = createChatClient(
+      {
+        provider: "gemini",
+        endpoint: "https://llm.example.test/chat/completions",
+        model: result.model,
+        apiKey: "fixture-only",
+      },
+      { fetchImpl, timeoutMs: providerAttemptTimeoutMs },
+    );
+    const budgetService = { admit: vi.fn().mockResolvedValue(admission) };
+    const usageService = {
+      recordSuccess: vi.fn().mockResolvedValue({ requestId }),
+    };
+    const gateway = createGatewayService({
+      provider,
+      budgetService,
+      usageService,
+    });
+    const complete = expect(
+      gateway.complete({ apiKeyId, messages: chat.messages }),
+    ).resolves.toMatchObject({ result: { text: result.text } });
+    await vi.advanceTimersByTimeAsync(11_000);
+    await complete;
+    expect(fetchImpl).toHaveBeenCalledTimes(1);
+    expect(budgetService.admit).toHaveBeenCalledTimes(1);
+    expect(usageService.recordSuccess).toHaveBeenCalledTimes(1);
+  } finally {
+    timeout.mockRestore();
+    vi.useRealTimers();
+  }
 });
 
 it("cancels fetch when the shared gateway signal aborts before the attempt timeout", async () => {

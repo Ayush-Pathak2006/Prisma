@@ -43,7 +43,7 @@ Prisma saves bounded attempt metadata in the same transaction. Writing each atte
 
 ### One same-provider retry
 
-Both attempts share one admission. After a timeout, network failure or upstream `500`, `502`, `503` or `504`, Prisma waits 100–250 ms and retries once if time remains. Each attempt gets up to eight seconds within a 20-second window starting before admission. Upstream rate limits return `503 upstream_rate_limit` immediately because repeating the call could worsen throttling. A failed final database write returns `503 usage_unavailable` without repeating the provider call. [Retry policy](src/modules/gateway/service.js)
+Both attempts share one admission. After a timeout, network failure or upstream `500`, `502`, `503` or `504`, Prisma waits 100–250 ms and retries once if time remains. Each attempt gets up to 18 seconds within a 42-second window starting before admission. The longer window gives slow completions more time and can delay a terminal response when Gemini is unresponsive. Upstream rate limits return `503 upstream_rate_limit` immediately because repeating the call could worsen throttling. A failed final database write returns `503 usage_unavailable` without repeating the provider call. [Retry policy](src/modules/gateway/service.js)
 
 **Least certain decision.** One retry can recover a transient failure with the existing credential. Failing fast would reduce load during a provider outage and avoid repeating work that may already have been billed after a timeout. The attempt cap limits this risk, but the right policy depends on how often the second attempt succeeds and what it costs.
 

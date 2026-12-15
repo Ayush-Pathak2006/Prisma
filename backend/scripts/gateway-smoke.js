@@ -108,7 +108,12 @@ export async function runGatewaySmoke({
     before.body?.completedRequests === 0,
     "Use a fresh one-request key for this smoke test.",
   );
-  const chat = await call(chatPath, 200, { authenticated: true, body });
+  // Allow both provider attempts and time for the gateway's database writes.
+  const chat = await call(chatPath, 200, {
+    authenticated: true,
+    body,
+    timeout: 55_000,
+  });
   const requestId = chat.headers.get("X-Request-Id");
   requireCheck(
     z.uuid().safeParse(requestId).success &&

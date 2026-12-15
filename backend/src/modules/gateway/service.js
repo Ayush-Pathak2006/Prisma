@@ -3,7 +3,7 @@ import { setTimeout as delay } from "node:timers/promises";
 import { ProviderError } from "../providers/provider-error.js";
 import { traceAttempt } from "../traces/attempts.js";
 
-export const providerAttemptTimeoutMs = 8_000;
+export const providerAttemptTimeoutMs = 18_000;
 const retryableStatus = new Set([500, 502, 503, 504]);
 
 export class GatewayError extends Error {
@@ -78,7 +78,7 @@ export function createGatewayService({
   usageService,
   // Start before admission and stop upstream work with time reserved for the
   // final database write, which has its own connection and query limits.
-  providerWindowMs = 20_000,
+  providerWindowMs = 42_000,
   waitForRetry = (signal) => delay(randomInt(100, 251), undefined, { signal }),
 }) {
   return {

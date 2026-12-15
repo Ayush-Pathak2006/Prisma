@@ -1,9 +1,12 @@
 import process from "node:process";
+import { providerAttemptTimeoutMs } from "../src/modules/gateway/service.js";
 import { createProvider } from "../src/modules/providers/index.js";
 import { ProviderError } from "../src/modules/providers/provider-error.js";
 
 try {
-  const client = createProvider(process.env);
+  const client = createProvider(process.env, {
+    timeoutMs: providerAttemptTimeoutMs,
+  });
   const result = await client.generate({
     messages: [{ role: "user", content: "Reply with just the word OK." }],
     maxOutputTokens: 256,
