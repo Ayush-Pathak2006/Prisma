@@ -1,9 +1,11 @@
 import { randomUUID } from "node:crypto";
+import { once } from "node:events";
 import { readFileSync } from "node:fs";
 import process from "node:process";
 import { parseEnv } from "node:util";
 import request from "supertest";
 import { expect, it, vi } from "vitest";
+import { runGatewaySmoke } from "../scripts/gateway-smoke.js";
 import { createApp } from "../src/app.js";
 import { loadEnv } from "../src/config/env.js";
 import { createPool } from "../src/db/pool.js";
@@ -81,6 +83,20 @@ async function withGateway(makeProvider, test) {
       request(app)
         .get(`/v1/requests/${requestId}`)
         .set("Authorization", `Bearer ${key}`);
+    async function smoke() {
+      const server = app.listen(0, "127.0.0.1");
+      try {
+        await once(server, "listening");
+        return await runGatewaySmoke({
+          baseUrl: `http://127.0.0.1:${server.address().port}`,
+          apiKey: raw,
+        });
+      } finally {
+        await new Promise((resolve, reject) =>
+          server.close((error) => (error ? reject(error) : resolve())),
+        );
+      }
+    }
     async function snapshot() {
       const key = await pool.query(
         "SELECT used_requests FROM prisma.api_keys WHERE id = $1",
@@ -98,6 +114,7 @@ async function withGateway(makeProvider, test) {
       chat,
       usage,
       trace,
+      smoke,
       snapshot,
       provider,
       id,
@@ -397,4 +414,32 @@ it.runIf(geminiEnabled)(
     );
   },
   30_000,
+);
+
+it.runIf(supabaseEnabled)(
+  "runs the deployment smoke check over HTTP with real storage and a stub provider",
+  async () => {
+    await withGateway(
+      () => ({
+        provider: "gemini",
+        model,
+        generate: vi.fn().mockResolvedValue(mockResult),
+      }),
+      async ({ smoke, snapshot, provider }) => {
+        const summary = await smoke();
+        expect(summary).toMatchObject({
+          status: "ok",
+          completedRequests: 1,
+          providerAttempts: 1,
+          budgetExhaustionVerified: true,
+        });
+        expect(provider.generate).toHaveBeenCalledTimes(1);
+        expect(await snapshot()).toMatchObject({
+          used: 1,
+          requests: [{ id: summary.requestId, status: "succeeded" }],
+        });
+      },
+    );
+  },
+  20_000,
 );

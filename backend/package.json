@@ -12,6 +12,7 @@
     "db:setup": "node --env-file-if-exists=.env scripts/setup-db.js",
     "db:setup-keys": "node --env-file-if-exists=.env scripts/setup-db.js --keys-only",
     "smoke:llm": "node --env-file-if-exists=.env scripts/smoke-llm.js",
+    "smoke:gateway": "node --env-file-if-exists=.env scripts/smoke-gateway.js",
     "lint": "eslint .",
     "format": "prettier --write \"**/*.js\" package.json",
     "format:check": "prettier --check \"**/*.js\" package.json",

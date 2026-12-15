@@ -43,3 +43,9 @@
 - **Tool and contribution.** Codex drafted the trace schema and ownership query, wired atomic finalization, and implemented redaction and access-boundary tests.
 - **Ayush’s contribution.** Ayush approved the trace implementation and authorized testing and publication after verification.
 - **Verification.** The Supabase-enabled suite passed 128 tests. The [gateway integration tests](tests/gateway.integration.test.js) verified ordered retries, cross-key isolation, and request finalization rollback after a trace write conflict.
+
+## Modules 8 and 9
+
+- **Tool and contribution.** Codex prepared a Render Blueprint, CI workflow, smoke command, and submission documentation. Ayush directed the two modules to be completed together and verified before publishing.
+- **Verification.** The smoke command passed against an HTTP gateway connected to development Supabase with a stub provider. Its tests also checked credential-free cold-start probes, destination validation, and rejection of a used smoke key. Live Render verification remains pending.
+- **Ownership evidence.** Ayush chose Render and Supabase, directed the switch from a Gemini-specific draft to a shared provider client, and configured the official Supabase CA after reviewing why certificate verification matters. The project records observed test results and keeps provider credentials outside GitHub.
