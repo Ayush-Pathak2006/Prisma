@@ -17,6 +17,6 @@ Keep the database URI and password in your local `.env`. Use `npm.cmd` in Window
 
 ## Check the foundation
 
-Run `npm run lint`, `npm run format:check`, and `npm test`. The full suite passed all 17 tests, including the opt-in live Supabase check. See [TEST-REPORT.md](TEST-REPORT.md) for reproduction steps and coverage limits.
+Run `npm run lint`, `npm run format:check`, and `npm test`. To include the live Supabase check, set the `PRISMA_TEST_SUPABASE` environment variable to `1` before running `npm test` against your development database. All 17 tests passed with the live check enabled. The tests exercise the HTTP handler and the real database pool separately.
 
-See [DECISIONS.md](DECISIONS.md) for design choices, [RESEARCH.md](RESEARCH.md) for the sources behind them, and [AI-LOG.md](AI-LOG.md) for the record of AI use.
+See [DECISIONS.md](DECISIONS.md) for design choices and [AI-LOG.md](AI-LOG.md) for the record of AI use.
